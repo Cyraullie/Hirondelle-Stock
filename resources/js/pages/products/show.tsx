@@ -1,10 +1,19 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { edit, index, destroy } from '@/routes/products';
+
+type Carton = {
+    id: number;
+    code: string;
+    quantity: number;
+};
 
 type Product = {
     id: number;
@@ -12,11 +21,7 @@ type Product = {
     designation: string;
     description: string | null;
     total_quantity: number;
-    cartons: {
-        id: number;
-        code: string;
-        quantity: number;
-    }[];
+    cartons: Carton[];
     variants: {
         color: string;
         size: string;
@@ -39,6 +44,18 @@ export default function ProductsShow({ product }: Props) {
         }
 
         router.delete(destroy(product.id).url);
+    };
+
+    const deleteCarton = (carton: Carton) => {
+        if (
+            !window.confirm(
+                `Voulez-vous vraiment supprimer le carton ${carton.code} ?`,
+            )
+        ) {
+            return;
+        }
+
+        router.delete(`/products/${product.id}/cartons/${carton.id}`);
     };
 
     return (
@@ -201,35 +218,149 @@ export default function ProductsShow({ product }: Props) {
 
                 <Card>
                     <CardHeader>
+                        <CardTitle>Ajouter un carton</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Form
+                            action={`/products/${product.id}/cartons`}
+                            method="post"
+                            className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid w-full gap-2 sm:max-w-sm">
+                                        <Label htmlFor="new-carton-code">
+                                            Code du carton
+                                        </Label>
+                                        <Input
+                                            id="new-carton-code"
+                                            name="code"
+                                            placeholder="Ex. : C001"
+                                            required
+                                            maxLength={255}
+                                        />
+                                        <InputError message={errors.code} />
+                                    </div>
+                                    <Button type="submit" disabled={processing}>
+                                        <Plus />
+                                        Ajouter
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
                         <CardTitle>Cartons associés</CardTitle>
                     </CardHeader>
                     <CardContent>
                         {product.cartons.length > 0 ? (
-                            <div className="space-y-3">
+                            <div className="space-y-4">
                                 {product.cartons.map((carton) => (
                                     <div
                                         key={carton.id}
-                                        className="flex items-center justify-between gap-4 rounded-lg border p-4"
+                                        className="rounded-lg border p-4"
                                     >
-                                        <div>
-                                            <p className="font-medium">
-                                                {carton.code}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground">
-                                                {carton.quantity} unité(s)
-                                            </p>
+                                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                            <div>
+                                                <p className="font-medium">
+                                                    {carton.code}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {carton.quantity} unité(s)
+                                                </p>
+                                            </div>
+
+                                            <div className="flex items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        carton.quantity > 0
+                                                            ? 'secondary'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {carton.quantity > 0
+                                                        ? 'En stock'
+                                                        : 'Vide'}
+                                                </Badge>
+
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
+                                                >
+                                                    <Link
+                                                        href={`/products/${product.id}/cartons/${carton.id}`}
+                                                    >
+                                                        <ExternalLink />
+                                                        Ouvrir
+                                                    </Link>
+                                                </Button>
+                                            </div>
                                         </div>
-                                        <Badge
-                                            variant={
-                                                carton.quantity > 0
-                                                    ? 'secondary'
-                                                    : 'outline'
-                                            }
-                                        >
-                                            {carton.quantity > 0
-                                                ? 'En stock'
-                                                : 'Vide'}
-                                        </Badge>
+
+                                        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                                            <Form
+                                                action={`/products/${product.id}/cartons/${carton.id}`}
+                                                method="put"
+                                                className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end"
+                                            >
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="grid flex-1 gap-2">
+                                                            <Label
+                                                                htmlFor={`carton-code-${carton.id}`}
+                                                            >
+                                                                Modifier le code
+                                                            </Label>
+                                                            <Input
+                                                                id={`carton-code-${carton.id}`}
+                                                                name="code"
+                                                                defaultValue={
+                                                                    carton.code
+                                                                }
+                                                                required
+                                                                maxLength={255}
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors.code
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <Button
+                                                            type="submit"
+                                                            variant="outline"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            <Pencil />
+                                                            Enregistrer
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </Form>
+
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                onClick={() =>
+                                                    deleteCarton(carton)
+                                                }
+                                                disabled={carton.quantity > 0}
+                                                title={
+                                                    carton.quantity > 0
+                                                        ? 'Ce carton contient encore du stock.'
+                                                        : 'Supprimer le carton'
+                                                }
+                                            >
+                                                <Trash2 />
+                                                Supprimer
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

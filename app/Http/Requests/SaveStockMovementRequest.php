@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\StockMovement;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class SaveStockMovementRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $isEntry = $this->input('type') === StockMovement::TYPE_ENTRY;
+
+        return [
+            'type' => [
+                'required',
+                Rule::in([
+                    StockMovement::TYPE_ENTRY,
+                    StockMovement::TYPE_EXIT,
+                ]),
+            ],
+
+            'quantity' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            'color_id' => [
+                Rule::requiredIf(fn () => ! $this->filled('new_color')),
+                'nullable',
+                'integer',
+                'exists:colors,id',
+                Rule::prohibitedIf(fn () => $this->filled('new_color')),
+            ],
+
+            'new_color' => [
+                Rule::requiredIf(fn () => $isEntry && ! $this->filled('color_id')),
+                'nullable',
+                'string',
+                'max:255',
+                'prohibited_unless:type,entry',
+                Rule::prohibitedIf(fn () => $this->filled('color_id')),
+            ],
+
+            'size_id' => [
+                Rule::requiredIf(fn () => ! $this->filled('new_size')),
+                'nullable',
+                'integer',
+                'exists:sizes,id',
+                Rule::prohibitedIf(fn () => $this->filled('new_size')),
+            ],
+
+            'new_size' => [
+                Rule::requiredIf(fn () => $isEntry && ! $this->filled('size_id')),
+                'nullable',
+                'string',
+                'max:255',
+                'prohibited_unless:type,entry',
+                Rule::prohibitedIf(fn () => $this->filled('size_id')),
+            ],
+
+            'reason' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'type' => 'type de mouvement',
+            'quantity' => 'quantité',
+            'color_id' => 'couleur',
+            'new_color' => 'nouvelle couleur',
+            'size_id' => 'taille',
+            'new_size' => 'nouvelle taille',
+            'reason' => 'motif',
+        ];
+    }
+}

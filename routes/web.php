@@ -5,6 +5,8 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CartonController;
+use App\Http\Controllers\StockMovementController;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -14,6 +16,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Gestion globale du stock, indépendante des équipes.
     Route::resource('products', ProductController::class);
+	Route::post(
+		'/products/{product}/cartons',
+		[CartonController::class, 'store']
+	)->name('products.cartons.store');
+
+	Route::put(
+		'/products/{product}/cartons/{carton}',
+		[CartonController::class, 'update']
+	)->name('products.cartons.update');
+
+	Route::delete(
+		'/products/{product}/cartons/{carton}',
+		[CartonController::class, 'destroy']
+	)->name('products.cartons.destroy');
+	Route::get(
+		'/products/{product}/cartons/{carton}',
+		[CartonController::class, 'show']
+	)->name('products.cartons.show');
+
+	Route::post(
+		'/products/{product}/cartons/{carton}/movements',
+		[StockMovementController::class, 'store']
+	)->name('products.cartons.movements.store');
 });
 
 // Ancien dashboard par équipe : conservé pour ne pas supprimer
