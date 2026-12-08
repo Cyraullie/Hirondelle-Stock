@@ -9,7 +9,9 @@ use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', function () {
+    return redirect()->route('login');
+})->name('home');
 
 // Application : espace commun à tous les utilisateurs autorisés.
 Route::middleware(['auth', 'verified'])->group(function () {
