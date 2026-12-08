@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -45,6 +46,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 	Route::get('/inventory', InventoryController::class)
 		->name('inventory.index');
+
+	Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/users', [AdminUserController::class, 'index'])
+        ->name('users.index');
+
+    Route::post('/users', [AdminUserController::class, 'store'])
+        ->name('users.store');
+});
 });
 
 // Ancien dashboard par équipe : conservé pour ne pas supprimer
