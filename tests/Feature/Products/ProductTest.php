@@ -434,3 +434,107 @@ test('a carton with movement history cannot be deleted even when empty', functio
     ]);
 });
 
+test('the carton detail page displays its stock and color and size catalogs', function () {
+    $product = Product::create([
+        'article_number' => '001234',
+        'designation' => 'T-shirt noir',
+    ]);
+
+    $carton = Carton::create([
+        'code' => 'C001',
+        'product_id' => $product->id,
+    ]);
+
+    $color = Color::create(['name' => 'Noir']);
+    $size = Size::create(['name' => 'M']);
+
+    CartonStock::create([
+        'carton_id' => $carton->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 10,
+    ]);
+
+    $this->get(route('products.cartons.show', [$product, $carton]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('cartons/show')
+            ->where('product.article_number', '001234')
+            ->where('carton.code', 'C001')
+            ->where('carton.total_quantity', 10)
+            ->has('carton.stocks', 1)
+            ->where('carton.stocks.0.color', 'Noir')
+            ->where('carton.stocks.0.size', 'M')
+            ->where('carton.stocks.0.quantity', 10)
+            ->has('colors', 1)
+            ->has('sizes', 1)
+        );
+});
+
+test('the carton detail page displays its movement history', function () {
+    $product = Product::create([
+        'article_number' => '001234',
+        'designation' => 'T-shirt noir',
+    ]);
+
+    $carton = Carton::create([
+        'code' => 'C001',
+        'product_id' => $product->id,
+    ]);
+
+    $color = Color::create(['name' => 'Noir']);
+    $size = Size::create(['name' => 'M']);
+
+    $stock = CartonStock::create([
+        'carton_id' => $carton->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 5,
+    ]);
+
+    StockMovement::create([
+        'carton_stock_id' => $stock->id,
+        'user_id' => $this->user->id,
+        'type' => StockMovement::TYPE_ENTRY,
+        'quantity_delta' => 5,
+        'quantity_before' => 0,
+        'quantity_after' => 5,
+        'reason' => 'Réception initiale',
+    ]);
+
+    $this->get(route('products.cartons.show', [$product, $carton]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('cartons/show')
+            ->has('movements.data', 1)
+            ->where('movements.data.0.type', 'entry')
+            ->where('movements.data.0.quantity_delta', 5)
+            ->where('movements.data.0.quantity_before', 0)
+            ->where('movements.data.0.quantity_after', 5)
+            ->where('movements.data.0.reason', 'Réception initiale')
+            ->where('movements.data.0.color', 'Noir')
+            ->where('movements.data.0.size', 'M')
+            ->where('movements.data.0.user', $this->user->name)
+        );
+});
+
+test('a carton belonging to another product cannot be displayed', function () {
+    $product1 = Product::create([
+        'article_number' => '001234',
+        'designation' => 'Produit 1',
+    ]);
+
+    $product2 = Product::create([
+        'article_number' => '005678',
+        'designation' => 'Produit 2',
+    ]);
+
+    $carton = Carton::create([
+        'code' => 'C001',
+        'product_id' => $product2->id,
+    ]);
+
+    $this->get(route('products.cartons.show', [$product1, $carton]))
+        ->assertNotFound();
+});
+

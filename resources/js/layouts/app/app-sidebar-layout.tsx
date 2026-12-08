@@ -13,7 +13,9 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                {children}
+                <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
+                    {children}
+                </main>
             </AppContent>
         </AppShell>
     );

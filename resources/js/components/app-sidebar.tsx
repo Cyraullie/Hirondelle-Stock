@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid, Package } from 'lucide-react';
+import { ClipboardList, LayoutGrid, Package, ShieldCheck } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -15,6 +16,9 @@ import {
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
+    const { auth } = usePage().props as {
+        auth: { user: { is_admin: boolean } };
+    };
     const mainNavItems: NavItem[] = [
         {
             title: 'Tableau de bord',
@@ -26,6 +30,20 @@ export function AppSidebar() {
             href: '/products',
             icon: Package,
         },
+        {
+            title: 'Inventaire',
+            href: '/inventory',
+            icon: ClipboardList,
+        },
+        ...(auth.user.is_admin
+            ? [
+                  {
+                      title: 'Utilisateurs',
+                      href: '/admin/users',
+                      icon: ShieldCheck,
+                  },
+              ]
+            : []),
     ];
 
     return (
