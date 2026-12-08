@@ -119,6 +119,13 @@ export default function CartonsShow({
         });
     };
 
+    const formatPaginationLabel = (label: string) => {
+        return label
+            .replaceAll('&laquo;', '«')
+            .replaceAll('&raquo;', '»')
+            .replaceAll('&amp;', '&');
+    };
+
     return (
         <>
             <Head title={`Carton ${carton.code}`} />
@@ -690,11 +697,11 @@ export default function CartonsShow({
                                                     asChild
                                                 >
                                                     <Link href={link.url}>
-                                                        <span
-                                                            dangerouslySetInnerHTML={{
-                                                                __html: link.label,
-                                                            }}
-                                                        />
+                                                        <span>
+                                                            {formatPaginationLabel(
+                                                                link.label,
+                                                            )}
+                                                        </span>
                                                     </Link>
                                                 </Button>
                                             ) : (
@@ -704,11 +711,11 @@ export default function CartonsShow({
                                                     size="sm"
                                                     disabled
                                                 >
-                                                    <span
-                                                        dangerouslySetInnerHTML={{
-                                                            __html: link.label,
-                                                        }}
-                                                    />
+                                                    <span>
+                                                        {formatPaginationLabel(
+                                                            link.label,
+                                                        )}
+                                                    </span>
                                                 </Button>
                                             ),
                                         )}
