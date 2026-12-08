@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\InventoryController;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 		'/products/{product}/cartons/{carton}/movements',
 		[StockMovementController::class, 'store']
 	)->name('products.cartons.movements.store');
+
+	Route::get('/inventory', InventoryController::class)
+		->name('inventory.index');
 });
 
 // Ancien dashboard par équipe : conservé pour ne pas supprimer

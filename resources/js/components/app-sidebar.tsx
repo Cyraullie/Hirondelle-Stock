@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid, Package } from 'lucide-react';
+import { ClipboardList, LayoutGrid, Package } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -25,6 +25,11 @@ export function AppSidebar() {
             title: 'Produits',
             href: '/products',
             icon: Package,
+        },
+        {
+            title: 'Inventaire',
+            href: '/inventory',
+            icon: ClipboardList,
         },
     ];
 
