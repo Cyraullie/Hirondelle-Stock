@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Carton;
+use App\Models\CartonStock;
+use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\TeamInvitation;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,8 +35,45 @@ class DashboardController extends Controller
                 ],
             ]);
 
+        $recentMovements = StockMovement::query()
+            ->with([
+                'cartonStock.carton.product',
+                'cartonStock.color',
+                'cartonStock.size',
+                'user',
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get()
+            ->map(function (StockMovement $movement) {
+                $cartonStock = $movement->cartonStock;
+                $carton = $cartonStock->carton;
+                $product = $carton->product;
+
+                return [
+                    'id' => $movement->id,
+                    'type' => $movement->type,
+                    'quantity_delta' => $movement->quantity_delta,
+                    'color' => $cartonStock->color->name,
+                    'size' => $cartonStock->size->name,
+                    'carton_code' => $carton->code,
+                    'product_id' => $product->id,
+                    'product_designation' => $product->designation,
+                    'created_at' => $movement->created_at?->toIso8601String(),
+                    'user' => $movement->user?->name,
+					'carton_id' => $carton->id,
+                ];
+            });
+
         return Inertia::render('dashboard', [
             'pendingInvitations' => $pendingInvitations,
+            'stats' => [
+                'products' => Product::count(),
+                'cartons' => Carton::count(),
+                'quantity' => (int) CartonStock::sum('quantity'),
+            ],
+            'recentMovements' => $recentMovements,
         ]);
     }
 }
