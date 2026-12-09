@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveStockMovementRequest;
 use App\Models\Carton;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Services\StockMovementService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,7 +18,14 @@ class StockMovementController extends Controller
         Carton $carton,
         StockMovementService $service
     ): RedirectResponse {
-        abort_unless($carton->product_id === $product->id, 404);
+        $teamId = $request->user()->current_team_id;
+
+        abort_unless(
+            $product->team_id === $teamId
+            && $carton->team_id === $teamId
+            && $carton->product_id === $product->id,
+            404
+        );
 
         $service->record(
             $carton,
@@ -27,7 +35,7 @@ class StockMovementController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => $request->input('type') === 'entry'
+            'message' => $request->input('type') === StockMovement::TYPE_ENTRY
                 ? 'Entrée de stock enregistrée.'
                 : 'Sortie de stock enregistrée.',
         ]);

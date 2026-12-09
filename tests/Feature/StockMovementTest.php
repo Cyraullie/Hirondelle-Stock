@@ -15,15 +15,26 @@ beforeEach(function () {
 
     $this->actingAs($this->user);
 
-    $this->product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
 
-    $this->carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $this->product->id,
-    ]);
+    $this->createProduct = function (array $attributes = [], ?int $teamId = null) {
+        return Product::create(array_merge([
+            'team_id' => $teamId ?? $this->user->current_team_id,
+            'article_number' => '001234',
+            'designation' => 'T-shirt',
+        ], $attributes));
+    };
+
+    $this->createCarton = function (Product $product, array $attributes = []) {
+        return Carton::create(array_merge([
+            'team_id' => $product->team_id,
+            'product_id' => $product->id,
+            'code' => 'C001',
+        ], $attributes));
+    };
+
+    $this->product = ($this->createProduct)();
+    $this->carton = ($this->createCarton)($this->product);
+
 });
 
 test('a stock entry can create a new color and size', function () {
@@ -204,7 +215,7 @@ test('a stock exit cannot create a new color or size', function () {
 });
 
 test('a carton belonging to another product cannot receive a movement', function () {
-    $otherProduct = Product::create([
+    $otherProduct = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Pantalon',
     ]);

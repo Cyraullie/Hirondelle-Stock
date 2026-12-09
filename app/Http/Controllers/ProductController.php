@@ -14,13 +14,15 @@ use Inertia\Response;
 class ProductController extends Controller
 {
     /**
-     * Display all products.
+     * Display products belonging to the current team.
      */
     public function index(Request $request): Response
     {
+        $teamId = $request->user()->current_team_id;
         $search = $request->string('search')->trim()->toString();
 
         $products = Product::query()
+            ->where('team_id', $teamId)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('article_number', 'like', "%{$search}%")
@@ -56,11 +58,14 @@ class ProductController extends Controller
     }
 
     /**
-     * Store a new product.
+     * Store a new product in the current team.
      */
     public function store(SaveProductRequest $request): RedirectResponse
     {
-        $product = Product::create($request->validated());
+        $product = Product::create([
+            ...$request->validated(),
+            'team_id' => $request->user()->current_team_id,
+        ]);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -75,6 +80,8 @@ class ProductController extends Controller
      */
     public function show(Product $product): Response
     {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         $product->load([
             'cartons' => fn ($query) => $query->withSum('stocks', 'quantity')
                 ->orderBy('code'),
@@ -127,6 +134,8 @@ class ProductController extends Controller
      */
     public function edit(Product $product): Response
     {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         return Inertia::render('products/edit', [
             'product' => [
                 'id' => $product->id,
@@ -144,6 +153,8 @@ class ProductController extends Controller
         SaveProductRequest $request,
         Product $product
     ): RedirectResponse {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         $product->update($request->validated());
 
         Inertia::flash('toast', [
@@ -159,6 +170,8 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         if ($product->cartons()->exists()) {
             return back()->withErrors([
                 'product' => 'Ce produit ne peut pas être supprimé car des cartons lui sont associés.',
@@ -173,5 +186,16 @@ class ProductController extends Controller
         ]);
 
         return to_route('products.index');
+    }
+
+    /**
+     * Ensure that a product belongs to the current team.
+     */
+    private function ensureProductBelongsToCurrentTeam(Product $product): void
+    {
+        abort_unless(
+            $product->team_id === auth()->user()->current_team_id,
+            404
+        );
     }
 }

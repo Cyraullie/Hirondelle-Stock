@@ -9,19 +9,22 @@ class SaveCartonRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->currentTeam !== null;
     }
 
     public function rules(): array
     {
         $carton = $this->route('carton');
+        $teamId = $this->user()->current_team_id;
 
         return [
             'code' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('cartons', 'code')->ignore($carton),
+                Rule::unique('cartons', 'code')
+                    ->where('team_id', $teamId)
+                    ->ignore($carton),
             ],
         ];
     }
