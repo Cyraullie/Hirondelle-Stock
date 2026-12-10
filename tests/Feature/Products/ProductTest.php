@@ -8,6 +8,7 @@ use App\Models\Size;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Models\StockMovement;
+use App\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create([
@@ -484,3 +485,67 @@ test('a carton belonging to another product cannot be displayed', function () {
         ->assertNotFound();
 });
 
+
+test('products from another team cannot be accessed or modified', function () {
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $this->get(route('products.show', $otherProduct))
+        ->assertNotFound();
+
+    $this->get(route('products.edit', $otherProduct))
+        ->assertNotFound();
+
+    $this->put(route('products.update', $otherProduct), [
+        'article_number' => '999999',
+        'designation' => 'Produit modifié',
+    ])->assertNotFound();
+
+    $this->delete(route('products.destroy', $otherProduct))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('products', [
+        'id' => $otherProduct->id,
+        'designation' => 'Produit autre équipe',
+    ]);
+});
+
+test('cartons from another team cannot be accessed or modified', function () {
+    $currentProduct = ($this->createProduct)();
+
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $otherCarton = Carton::create([
+        'team_id' => $otherTeam->id,
+        'product_id' => $otherProduct->id,
+        'code' => 'OTHER',
+    ]);
+
+    $this->get(route('products.cartons.show', [$currentProduct, $otherCarton]))
+        ->assertNotFound();
+
+    $this->put(
+        route('products.cartons.update', [$currentProduct, $otherCarton]),
+        ['code' => 'MODIFIED']
+    )->assertNotFound();
+
+    $this->delete(
+        route('products.cartons.destroy', [$currentProduct, $otherCarton])
+    )->assertNotFound();
+
+    $this->assertDatabaseHas('cartons', [
+        'id' => $otherCarton->id,
+        'code' => 'OTHER',
+    ]);
+});

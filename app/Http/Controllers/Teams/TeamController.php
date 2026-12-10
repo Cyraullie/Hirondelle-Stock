@@ -112,14 +112,14 @@ class TeamController extends Controller
     /**
      * Switch the user's current team.
      */
-    public function switch(Request $request, Team $team): RedirectResponse
-    {
-        abort_unless($request->user()->belongsToTeam($team), 403);
+	public function switch(Request $request, Team $team): RedirectResponse
+	{
+		abort_unless($request->user()->belongsToTeam($team), 403);
 
-        $request->user()->switchTeam($team);
+		$request->user()->switchTeam($team);
 
-        return back();
-    }
+		return redirect()->route('dashboard');
+	}
 
     /**
      * Leave the specified team.

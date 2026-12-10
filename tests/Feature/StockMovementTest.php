@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Size;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create([
@@ -222,6 +223,36 @@ test('a carton belonging to another product cannot receive a movement', function
 
     $this->post(
         route('products.cartons.movements.store', [$otherProduct, $this->carton]),
+        [
+            'type' => 'entry',
+            'new_color' => 'Noir',
+            'new_size' => 'M',
+            'quantity' => 10,
+        ]
+    )->assertNotFound();
+
+    expect(CartonStock::count())->toBe(0);
+    expect(StockMovement::count())->toBe(0);
+});
+
+
+test('a user cannot record a stock movement in another team', function () {
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $otherCarton = Carton::create([
+        'team_id' => $otherTeam->id,
+        'product_id' => $otherProduct->id,
+        'code' => 'OTHER',
+    ]);
+
+    $this->post(
+        route('products.cartons.movements.store', [$otherProduct, $otherCarton]),
         [
             'type' => 'entry',
             'new_color' => 'Noir',

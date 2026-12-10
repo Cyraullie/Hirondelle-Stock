@@ -7,7 +7,7 @@ import {
     PackageOpen,
     Warehouse,
 } from 'lucide-react';
-
+import { useState } from 'react';
 import PendingInvitationsModal from '@/components/pending-invitations-modal';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
@@ -54,13 +54,17 @@ export default function Dashboard({
     stats,
     recentMovements,
 }: Props) {
+    const [invitationsOpen, setInvitationsOpen] = useState(
+        pendingInvitations.length > 0,
+    );
     return (
         <>
             <Head title="Tableau de bord" />
 
             <PendingInvitationsModal
                 invitations={pendingInvitations}
-                open={pendingInvitations.length > 0}
+                open={invitationsOpen}
+                onOpenChange={setInvitationsOpen}
             />
 
             <div className="space-y-6">

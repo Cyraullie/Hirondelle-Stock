@@ -29,14 +29,17 @@ class ProductController extends Controller
                         ->orWhere('designation', 'like', "%{$search}%");
                 });
             })
-            ->withCount('cartons')
-            ->selectSub(
-                CartonStock::query()
-                    ->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
-                    ->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
-                    ->whereColumn('cartons.product_id', 'products.id'),
-                'total_quantity'
-            )
+           ->withCount([
+				'cartons' => fn ($query) => $query->where('team_id', $teamId),
+			])
+			->selectSub(
+				CartonStock::query()
+					->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
+					->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
+					->whereColumn('cartons.product_id', 'products.id')
+					->where('cartons.team_id', $teamId),
+				'total_quantity'
+			)
             ->orderBy('designation')
             ->paginate(15)
             ->withQueryString();
@@ -82,13 +85,20 @@ class ProductController extends Controller
     {
         $this->ensureProductBelongsToCurrentTeam($product);
 
-        $product->load([
-            'cartons' => fn ($query) => $query->withSum('stocks', 'quantity')
-                ->orderBy('code'),
-        ]);
+        $teamId = auth()->user()->current_team_id;
+
+		$product->load([
+			'cartons' => fn ($query) => $query
+				->where('team_id', $teamId)
+				->withSum('stocks', 'quantity')
+				->orderBy('code'),
+		]);
 
         $stockByVariant = CartonStock::query()
-            ->whereHas('carton', fn ($query) => $query->where('product_id', $product->id))
+            ->whereHas('carton', fn ($query) => $query
+				->where('product_id', $product->id)
+				->where('team_id', $teamId)
+			)
             ->join('colors', 'carton_stocks.color_id', '=', 'colors.id')
             ->join('sizes', 'carton_stocks.size_id', '=', 'sizes.id')
             ->select([

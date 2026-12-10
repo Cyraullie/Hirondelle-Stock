@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Size;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use App\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create([
@@ -14,18 +15,28 @@ beforeEach(function () {
     ]);
 
     $this->actingAs($this->user);
+
+	$this->createProduct = function (array $attributes = []) {
+        return Product::create(array_merge([
+            'team_id' => $this->user->current_team_id,
+            'article_number' => '001234',
+            'designation' => 'T-shirt',
+        ], $attributes));
+    };
+
+    $this->createCarton = function (Product $product, array $attributes = []) {
+        return Carton::create(array_merge([
+            'team_id' => $product->team_id,
+            'product_id' => $product->id,
+            'code' => 'C001',
+        ], $attributes));
+    };
 });
 
 test('the global inventory page displays available stock', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -53,15 +64,9 @@ test('the global inventory page displays available stock', function () {
 });
 
 test('the global inventory hides zero quantity rows', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -81,25 +86,23 @@ test('the global inventory hides zero quantity rows', function () {
 });
 
 test('the global inventory can be filtered by product color and size', function () {
-    $product1 = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
+    $product1 = ($this->createProduct)([
+		'article_number' => '001234',
+		'designation' => 'T-shirt',
+	]);
 
-    $product2 = Product::create([
-        'article_number' => '005678',
-        'designation' => 'Pantalon',
-    ]);
+	$product2 = ($this->createProduct)([
+		'article_number' => '005678',
+		'designation' => 'Pantalon',
+	]);
 
-    $carton1 = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product1->id,
-    ]);
+    $carton1 = ($this->createCarton)($product1, [
+		'code' => 'C001',
+	]);
 
-    $carton2 = Carton::create([
-        'code' => 'C002',
-        'product_id' => $product2->id,
-    ]);
+	$carton2 = ($this->createCarton)($product2, [
+		'code' => 'C002',
+	]);
 
     $black = Color::create(['name' => 'Noir']);
     $white = Color::create(['name' => 'Blanc']);
@@ -136,15 +139,9 @@ test('the global inventory can be filtered by product color and size', function 
 });
 
 test('the global inventory can be searched by carton code', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -169,4 +166,37 @@ test('the global inventory requires authentication', function () {
 
     $this->get(route('inventory.index'))
         ->assertRedirect(route('login'));
+});
+test('the inventory only displays stock from the current team', function () {
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $otherCarton = Carton::create([
+        'team_id' => $otherTeam->id,
+        'product_id' => $otherProduct->id,
+        'code' => 'OTHER',
+    ]);
+
+    $color = Color::create(['name' => 'Noir']);
+    $size = Size::create(['name' => 'M']);
+
+    CartonStock::create([
+        'carton_id' => $otherCarton->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 50,
+    ]);
+
+    $this->get(route('inventory.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('totalQuantity', 0)
+            ->has('stocks.data', 0)
+            ->missing('products.0.article_number')
+        );
 });

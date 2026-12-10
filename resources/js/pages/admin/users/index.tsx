@@ -1,12 +1,12 @@
-import { Head, useForm } from "@inertiajs/react";
-import type { FormEvent } from "react";
-import { Plus, Users } from "lucide-react";
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import { Plus, Users } from 'lucide-react';
 
-import Heading from "@/components/heading";
-import InputError from "@/components/input-error";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type User = {
     id: number;
@@ -22,16 +22,16 @@ type Props = {
 
 export default function UsersIndex({ users }: Props) {
     const { data, setData, post, processing, errors, reset } = useForm({
-        name: "",
-        email: "",
-        password: "",
-        password_confirmation: "",
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        post("/admin/users", {
+        post('/admin/users', {
             onSuccess: () => reset(),
         });
     }
@@ -64,7 +64,7 @@ export default function UsersIndex({ users }: Props) {
                                 id="name"
                                 value={data.name}
                                 onChange={(event) =>
-                                    setData("name", event.target.value)
+                                    setData('name', event.target.value)
                                 }
                                 required
                             />
@@ -78,7 +78,7 @@ export default function UsersIndex({ users }: Props) {
                                 type="email"
                                 value={data.email}
                                 onChange={(event) =>
-                                    setData("email", event.target.value)
+                                    setData('email', event.target.value)
                                 }
                                 required
                             />
@@ -94,7 +94,7 @@ export default function UsersIndex({ users }: Props) {
                                 type="password"
                                 value={data.password}
                                 onChange={(event) =>
-                                    setData("password", event.target.value)
+                                    setData('password', event.target.value)
                                 }
                                 required
                             />
@@ -111,7 +111,7 @@ export default function UsersIndex({ users }: Props) {
                                 value={data.password_confirmation}
                                 onChange={(event) =>
                                     setData(
-                                        "password_confirmation",
+                                        'password_confirmation',
                                         event.target.value,
                                     )
                                 }
@@ -150,8 +150,8 @@ export default function UsersIndex({ users }: Props) {
 
                                 <span className="text-sm text-muted-foreground">
                                     {user.is_admin
-                                        ? "Administrateur"
-                                        : "Utilisateur"}
+                                        ? 'Administrateur'
+                                        : 'Utilisateur'}
                                 </span>
                             </div>
                         ))}

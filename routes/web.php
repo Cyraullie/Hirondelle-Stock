@@ -36,8 +36,7 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     Route::post('/products/{product}/cartons/{carton}/movements', [StockMovementController::class, 'store'])
         ->name('products.cartons.movements.store');
 
-    Route::get('/inventory', [InventoryController::class, 'index'])
-        ->name('inventory.index');
+    Route::get('/inventory', InventoryController::class)->name('inventory.index');
 });
 
 Route::middleware(['auth', 'verified'])
