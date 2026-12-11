@@ -14,27 +14,32 @@ use Inertia\Response;
 class ProductController extends Controller
 {
     /**
-     * Display all products.
+     * Display products belonging to the current team.
      */
     public function index(Request $request): Response
     {
+        $teamId = $request->user()->current_team_id;
         $search = $request->string('search')->trim()->toString();
 
         $products = Product::query()
+            ->where('team_id', $teamId)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('article_number', 'like', "%{$search}%")
                         ->orWhere('designation', 'like', "%{$search}%");
                 });
             })
-            ->withCount('cartons')
-            ->selectSub(
-                CartonStock::query()
-                    ->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
-                    ->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
-                    ->whereColumn('cartons.product_id', 'products.id'),
-                'total_quantity'
-            )
+           ->withCount([
+				'cartons' => fn ($query) => $query->where('team_id', $teamId),
+			])
+			->selectSub(
+				CartonStock::query()
+					->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
+					->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
+					->whereColumn('cartons.product_id', 'products.id')
+					->where('cartons.team_id', $teamId),
+				'total_quantity'
+			)
             ->orderBy('designation')
             ->paginate(15)
             ->withQueryString();
@@ -56,11 +61,14 @@ class ProductController extends Controller
     }
 
     /**
-     * Store a new product.
+     * Store a new product in the current team.
      */
     public function store(SaveProductRequest $request): RedirectResponse
     {
-        $product = Product::create($request->validated());
+        $product = Product::create([
+            ...$request->validated(),
+            'team_id' => $request->user()->current_team_id,
+        ]);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -75,13 +83,22 @@ class ProductController extends Controller
      */
     public function show(Product $product): Response
     {
-        $product->load([
-            'cartons' => fn ($query) => $query->withSum('stocks', 'quantity')
-                ->orderBy('code'),
-        ]);
+        $this->ensureProductBelongsToCurrentTeam($product);
+
+        $teamId = auth()->user()->current_team_id;
+
+		$product->load([
+			'cartons' => fn ($query) => $query
+				->where('team_id', $teamId)
+				->withSum('stocks', 'quantity')
+				->orderBy('code'),
+		]);
 
         $stockByVariant = CartonStock::query()
-            ->whereHas('carton', fn ($query) => $query->where('product_id', $product->id))
+            ->whereHas('carton', fn ($query) => $query
+				->where('product_id', $product->id)
+				->where('team_id', $teamId)
+			)
             ->join('colors', 'carton_stocks.color_id', '=', 'colors.id')
             ->join('sizes', 'carton_stocks.size_id', '=', 'sizes.id')
             ->select([
@@ -127,6 +144,8 @@ class ProductController extends Controller
      */
     public function edit(Product $product): Response
     {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         return Inertia::render('products/edit', [
             'product' => [
                 'id' => $product->id,
@@ -144,6 +163,8 @@ class ProductController extends Controller
         SaveProductRequest $request,
         Product $product
     ): RedirectResponse {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         $product->update($request->validated());
 
         Inertia::flash('toast', [
@@ -159,6 +180,8 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
         if ($product->cartons()->exists()) {
             return back()->withErrors([
                 'product' => 'Ce produit ne peut pas être supprimé car des cartons lui sont associés.',
@@ -173,5 +196,16 @@ class ProductController extends Controller
         ]);
 
         return to_route('products.index');
+    }
+
+    /**
+     * Ensure that a product belongs to the current team.
+     */
+    private function ensureProductBelongsToCurrentTeam(Product $product): void
+    {
+        abort_unless(
+            $product->team_id === auth()->user()->current_team_id,
+            404
+        );
     }
 }

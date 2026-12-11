@@ -25,30 +25,24 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
     const teams = page.props.teams ?? [];
 
     const switchTeam = (team: Team) => {
-        const previousTeamSlug = currentTeam?.slug;
+        if (currentTeam?.id === team.id) {
+            return;
+        }
 
-        router.visit(switchMethod(team.slug), {
-            onFinish: () => {
-                if (!previousTeamSlug || typeof window === 'undefined') {
-                    router.reload();
+        // Supprimer les anciennes pages préchargées.
+        router.flushAll();
 
-                    return;
-                }
-
-                const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-                const segment = `/${previousTeamSlug}`;
-
-                if (currentUrl.includes(segment)) {
-                    router.visit(currentUrl.replace(segment, `/${team.slug}`), {
-                        replace: true,
-                    });
-
-                    return;
-                }
-
-                router.reload();
+        router.post(
+            switchMethod(team.slug).url,
+            {},
+            {
+                onSuccess: () => {
+                    // Éviter de conserver des réponses préchargées
+                    // pendant le changement d'équipe.
+                    router.flushAll();
+                },
             },
-        });
+        );
     };
 
     return (

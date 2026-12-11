@@ -8,52 +8,34 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
 // Application : espace commun à tous les utilisateurs autorisés.
-Route::middleware(['auth', 'verified'])->group(function () {
+
+Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
-    // Gestion globale du stock, indépendante des équipes.
     Route::resource('products', ProductController::class);
-	Route::post(
-		'/products/{product}/cartons',
-		[CartonController::class, 'store']
-	)->name('products.cartons.store');
 
-	Route::put(
-		'/products/{product}/cartons/{carton}',
-		[CartonController::class, 'update']
-	)->name('products.cartons.update');
+    Route::post('/products/{product}/cartons', [CartonController::class, 'store'])
+        ->name('products.cartons.store');
 
-	Route::delete(
-		'/products/{product}/cartons/{carton}',
-		[CartonController::class, 'destroy']
-	)->name('products.cartons.destroy');
-	Route::get(
-		'/products/{product}/cartons/{carton}',
-		[CartonController::class, 'show']
-	)->name('products.cartons.show');
+    Route::put('/products/{product}/cartons/{carton}', [CartonController::class, 'update'])
+        ->name('products.cartons.update');
 
-	Route::post(
-		'/products/{product}/cartons/{carton}/movements',
-		[StockMovementController::class, 'store']
-	)->name('products.cartons.movements.store');
+    Route::delete('/products/{product}/cartons/{carton}', [CartonController::class, 'destroy'])
+        ->name('products.cartons.destroy');
 
-	Route::get('/inventory', InventoryController::class)
-		->name('inventory.index');
+    Route::get('/products/{product}/cartons/{carton}', [CartonController::class, 'show'])
+        ->name('products.cartons.show');
 
-	Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/users', [AdminUserController::class, 'index'])
-        ->name('users.index');
+    Route::post('/products/{product}/cartons/{carton}/movements', [StockMovementController::class, 'store'])
+        ->name('products.cartons.movements.store');
 
-    Route::post('/users', [AdminUserController::class, 'store'])
-        ->name('users.store');
-});
+    Route::get('/inventory', InventoryController::class)->name('inventory.index');
 });
 
 // Ancien dashboard par équipe : conservé pour ne pas supprimer

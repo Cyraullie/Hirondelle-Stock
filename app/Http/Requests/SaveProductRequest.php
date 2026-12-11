@@ -9,19 +9,22 @@ class SaveProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->currentTeam !== null;
     }
 
     public function rules(): array
     {
         $product = $this->route('product');
+        $teamId = $this->user()->current_team_id;
 
         return [
             'article_number' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('products', 'article_number')->ignore($product),
+                Rule::unique('products', 'article_number')
+                    ->where('team_id', $teamId)
+                    ->ignore($product),
             ],
             'designation' => [
                 'required',

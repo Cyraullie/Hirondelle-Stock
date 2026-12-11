@@ -7,9 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'product_id'])]
+#[Fillable(['team_id', 'code', 'product_id'])]
 class Carton extends Model
 {
+    public function team(): BelongsTo
+    {
+        return $this->belongsTo(Team::class);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

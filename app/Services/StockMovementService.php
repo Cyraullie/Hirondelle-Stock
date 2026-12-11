@@ -19,9 +19,12 @@ class StockMovementService
     ): StockMovement {
         return DB::transaction(function () use ($carton, $data, $userId) {
             // Sérialise les mouvements d'un même carton.
-            $lockedCarton = Carton::query()
-                ->lockForUpdate()
-                ->findOrFail($carton->id);
+            
+			$lockedCarton = Carton::query()
+				->where('team_id', $carton->team_id)
+				->lockForUpdate()
+				->findOrFail($carton->id);
+
 
             $color = isset($data['color_id'])
                 ? Color::findOrFail($data['color_id'])
