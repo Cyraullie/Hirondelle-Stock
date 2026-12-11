@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 Route::get('/', function () {
     return redirect()->route('login');

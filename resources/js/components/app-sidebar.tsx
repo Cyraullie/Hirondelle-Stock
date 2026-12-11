@@ -1,9 +1,8 @@
-import { Link } from "@inertiajs/react";
-import { ClipboardList, LayoutGrid, Package, ShieldCheck } from "lucide-react";
-import { usePage } from "@inertiajs/react";
-import AppLogo from "@/components/app-logo";
-import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
+import { Link } from '@inertiajs/react';
+import { ClipboardList, LayoutGrid, Package } from 'lucide-react';
+import AppLogo from '@/components/app-logo';
+import { NavMain } from '@/components/nav-main';
+import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
@@ -12,27 +11,24 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import type { NavItem } from "@/types";
+} from '@/components/ui/sidebar';
+import type { NavItem } from '@/types';
 
 export function AppSidebar() {
-    const { auth } = usePage().props as {
-        auth: { user: { is_admin: boolean } };
-    };
     const mainNavItems: NavItem[] = [
         {
-            title: "Tableau de bord",
-            href: "/dashboard",
+            title: 'Tableau de bord',
+            href: '/dashboard',
             icon: LayoutGrid,
         },
         {
-            title: "Produits",
-            href: "/products",
+            title: 'Produits',
+            href: '/products',
             icon: Package,
         },
         {
-            title: "Inventaire",
-            href: "/inventory",
+            title: 'Inventaire',
+            href: '/inventory',
             icon: ClipboardList,
         },
     ];
