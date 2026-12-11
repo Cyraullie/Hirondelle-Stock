@@ -39,20 +39,6 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     Route::get('/inventory', InventoryController::class)->name('inventory.index');
 });
 
-Route::middleware(['auth', 'verified'])
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function () {
-        Route::middleware('admin')->group(function () {
-            Route::get('/users', [AdminUserController::class, 'index'])
-                ->name('users.index');
-
-            Route::post('/users', [AdminUserController::class, 'store'])
-                ->name('users.store');
-        });
-    });
-
-
 // Ancien dashboard par équipe : conservé pour ne pas supprimer
 // la fonctionnalité existante.
 Route::prefix('{current_team}')
