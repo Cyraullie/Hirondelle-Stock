@@ -8,10 +8,11 @@ use Illuminate\Validation\Rule;
 
 class SaveStockMovementRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
+
+	public function authorize(): bool
+	{
+		return $this->user()?->currentTeam !== null;
+	}
 
     public function rules(): array
     {

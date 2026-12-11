@@ -14,6 +14,8 @@ class InventoryController extends Controller
 {
     public function __invoke(Request $request): Response
     {
+        $teamId = $request->user()->current_team_id;
+
         $search = $request->string('search')->trim()->toString();
 
         $productId = $request->integer('product_id') ?: null;
@@ -25,6 +27,8 @@ class InventoryController extends Controller
             ->join('products', 'cartons.product_id', '=', 'products.id')
             ->join('colors', 'carton_stocks.color_id', '=', 'colors.id')
             ->join('sizes', 'carton_stocks.size_id', '=', 'sizes.id')
+            ->where('products.team_id', $teamId)
+            ->where('cartons.team_id', $teamId)
             ->where('carton_stocks.quantity', '>', 0)
             ->select([
                 'carton_stocks.id',
@@ -71,6 +75,7 @@ class InventoryController extends Controller
                 'size_id' => $sizeId,
             ],
             'products' => Product::query()
+                ->where('team_id', $teamId)
                 ->orderBy('designation')
                 ->get(['id', 'article_number', 'designation']),
             'colors' => Color::query()

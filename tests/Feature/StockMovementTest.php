@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Size;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create([
@@ -15,15 +16,26 @@ beforeEach(function () {
 
     $this->actingAs($this->user);
 
-    $this->product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt',
-    ]);
 
-    $this->carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $this->product->id,
-    ]);
+    $this->createProduct = function (array $attributes = [], ?int $teamId = null) {
+        return Product::create(array_merge([
+            'team_id' => $teamId ?? $this->user->current_team_id,
+            'article_number' => '001234',
+            'designation' => 'T-shirt',
+        ], $attributes));
+    };
+
+    $this->createCarton = function (Product $product, array $attributes = []) {
+        return Carton::create(array_merge([
+            'team_id' => $product->team_id,
+            'product_id' => $product->id,
+            'code' => 'C001',
+        ], $attributes));
+    };
+
+    $this->product = ($this->createProduct)();
+    $this->carton = ($this->createCarton)($this->product);
+
 });
 
 test('a stock entry can create a new color and size', function () {
@@ -204,13 +216,43 @@ test('a stock exit cannot create a new color or size', function () {
 });
 
 test('a carton belonging to another product cannot receive a movement', function () {
-    $otherProduct = Product::create([
+    $otherProduct = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Pantalon',
     ]);
 
     $this->post(
         route('products.cartons.movements.store', [$otherProduct, $this->carton]),
+        [
+            'type' => 'entry',
+            'new_color' => 'Noir',
+            'new_size' => 'M',
+            'quantity' => 10,
+        ]
+    )->assertNotFound();
+
+    expect(CartonStock::count())->toBe(0);
+    expect(StockMovement::count())->toBe(0);
+});
+
+
+test('a user cannot record a stock movement in another team', function () {
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $otherCarton = Carton::create([
+        'team_id' => $otherTeam->id,
+        'product_id' => $otherProduct->id,
+        'code' => 'OTHER',
+    ]);
+
+    $this->post(
+        route('products.cartons.movements.store', [$otherProduct, $otherCarton]),
         [
             'type' => 'entry',
             'new_color' => 'Noir',

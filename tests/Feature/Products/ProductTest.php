@@ -8,6 +8,7 @@ use App\Models\Size;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use App\Models\StockMovement;
+use App\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create([
@@ -15,10 +16,26 @@ beforeEach(function () {
     ]);
 
     $this->actingAs($this->user);
+
+    $this->createProduct = function (array $attributes = [], ?int $teamId = null) {
+        return Product::create(array_merge([
+            'team_id' => $teamId ?? $this->user->current_team_id,
+            'article_number' => '001234',
+            'designation' => 'T-shirt noir',
+        ], $attributes));
+    };
+
+    $this->createCarton = function (Product $product, array $attributes = []) {
+        return Carton::create(array_merge([
+            'team_id' => $product->team_id,
+            'product_id' => $product->id,
+            'code' => 'C001',
+        ], $attributes));
+    };
 });
 
 test('the products index page can be displayed', function () {
-    Product::create([
+    ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'T-shirt noir',
     ]);
@@ -66,7 +83,7 @@ test('product creation requires an article number and designation', function () 
 });
 
 test('product article numbers must be unique', function () {
-    Product::create([
+    ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'Premier produit',
     ]);
@@ -80,10 +97,7 @@ test('product article numbers must be unique', function () {
 });
 
 test('the product edit page can be displayed', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
     $this->get(route('products.edit', $product))
         ->assertOk()
@@ -94,10 +108,7 @@ test('the product edit page can be displayed', function () {
 });
 
 test('a product can be updated', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'Ancienne désignation',
-    ]);
+    $product = ($this->createProduct)();
 
     $this->put(route('products.update', $product), [
         'article_number' => '001234',
@@ -114,10 +125,7 @@ test('a product can be updated', function () {
 });
 
 test('a product can keep its own article number when updated', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
     $this->put(route('products.update', $product), [
         'article_number' => '001234',
@@ -132,12 +140,12 @@ test('a product can keep its own article number when updated', function () {
 });
 
 test('products can be searched by article number or designation', function () {
-    Product::create([
+    ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'T-shirt noir',
     ]);
-
-    Product::create([
+    
+    ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Pantalon blanc',
     ]);
@@ -158,19 +166,14 @@ test('products can be searched by article number or designation', function () {
 });
 
 test('the product page displays its cartons and stock totals', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton1 = Carton::create([
+    $carton1 = ($this->createCarton)($product, [
         'code' => 'C001',
-        'product_id' => $product->id,
     ]);
-
-    $carton2 = Carton::create([
+    
+    $carton2 = ($this->createCarton)($product, [
         'code' => 'C002',
-        'product_id' => $product->id,
     ]);
 
     $color = Color::create(['name' => 'Noir']);
@@ -204,10 +207,7 @@ test('the product page displays its cartons and stock totals', function () {
 });
 
 test('a product without cartons can be deleted', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
     $this->delete(route('products.destroy', $product))
         ->assertRedirect(route('products.index'));
@@ -218,14 +218,10 @@ test('a product without cartons can be deleted', function () {
 });
 
 test('a product with cartons cannot be deleted', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    Carton::create([
+    ($this->createCarton)($product, [
         'code' => 'C001',
-        'product_id' => $product->id,
     ]);
 
     $this->from(route('products.show', $product))
@@ -240,10 +236,7 @@ test('a product with cartons cannot be deleted', function () {
 
 
 test('a carton can be created for a product', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
     $this->post(route('products.cartons.store', $product), [
         'code' => 'C001',
@@ -256,14 +249,10 @@ test('a carton can be created for a product', function () {
 });
 
 test('carton codes must be unique', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    Carton::create([
+    ($this->createCarton)($product, [
         'code' => 'C001',
-        'product_id' => $product->id,
     ]);
 
     $this->post(route('products.cartons.store', $product), [
@@ -274,15 +263,9 @@ test('carton codes must be unique', function () {
 });
 
 test('a carton code can be updated without changing its product', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $this->put(
         route('products.cartons.update', [$product, $carton]),
@@ -297,20 +280,17 @@ test('a carton code can be updated without changing its product', function () {
 });
 
 test('a carton belonging to another product cannot be updated', function () {
-    $product1 = Product::create([
+    $product1 = ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'Produit 1',
     ]);
-
-    $product2 = Product::create([
+    
+    $product2 = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Produit 2',
     ]);
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product2->id,
-    ]);
+    $carton = ($this->createCarton)($product2);
 
     $this->put(
         route('products.cartons.update', [$product1, $carton]),
@@ -325,15 +305,9 @@ test('a carton belonging to another product cannot be updated', function () {
 });
 
 test('an empty carton without history can be deleted', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -359,15 +333,9 @@ test('an empty carton without history can be deleted', function () {
 });
 
 test('a carton containing stock cannot be deleted', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -390,15 +358,9 @@ test('a carton containing stock cannot be deleted', function () {
 });
 
 test('a carton with movement history cannot be deleted even when empty', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -435,15 +397,9 @@ test('a carton with movement history cannot be deleted even when empty', functio
 });
 
 test('the carton detail page displays its stock and color and size catalogs', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -472,15 +428,9 @@ test('the carton detail page displays its stock and color and size catalogs', fu
 });
 
 test('the carton detail page displays its movement history', function () {
-    $product = Product::create([
-        'article_number' => '001234',
-        'designation' => 'T-shirt noir',
-    ]);
+    $product = ($this->createProduct)();
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product->id,
-    ]);
+    $carton = ($this->createCarton)($product);
 
     $color = Color::create(['name' => 'Noir']);
     $size = Size::create(['name' => 'M']);
@@ -519,22 +469,83 @@ test('the carton detail page displays its movement history', function () {
 });
 
 test('a carton belonging to another product cannot be displayed', function () {
-    $product1 = Product::create([
+    $product1 = ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'Produit 1',
     ]);
-
-    $product2 = Product::create([
+    
+    $product2 = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Produit 2',
     ]);
 
-    $carton = Carton::create([
-        'code' => 'C001',
-        'product_id' => $product2->id,
-    ]);
+    $carton = ($this->createCarton)($product2);
 
     $this->get(route('products.cartons.show', [$product1, $carton]))
         ->assertNotFound();
 });
 
+
+test('products from another team cannot be accessed or modified', function () {
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $this->get(route('products.show', $otherProduct))
+        ->assertNotFound();
+
+    $this->get(route('products.edit', $otherProduct))
+        ->assertNotFound();
+
+    $this->put(route('products.update', $otherProduct), [
+        'article_number' => '999999',
+        'designation' => 'Produit modifié',
+    ])->assertNotFound();
+
+    $this->delete(route('products.destroy', $otherProduct))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('products', [
+        'id' => $otherProduct->id,
+        'designation' => 'Produit autre équipe',
+    ]);
+});
+
+test('cartons from another team cannot be accessed or modified', function () {
+    $currentProduct = ($this->createProduct)();
+
+    $otherTeam = Team::factory()->create();
+
+    $otherProduct = Product::create([
+        'team_id' => $otherTeam->id,
+        'article_number' => '999999',
+        'designation' => 'Produit autre équipe',
+    ]);
+
+    $otherCarton = Carton::create([
+        'team_id' => $otherTeam->id,
+        'product_id' => $otherProduct->id,
+        'code' => 'OTHER',
+    ]);
+
+    $this->get(route('products.cartons.show', [$currentProduct, $otherCarton]))
+        ->assertNotFound();
+
+    $this->put(
+        route('products.cartons.update', [$currentProduct, $otherCarton]),
+        ['code' => 'MODIFIED']
+    )->assertNotFound();
+
+    $this->delete(
+        route('products.cartons.destroy', [$currentProduct, $otherCarton])
+    )->assertNotFound();
+
+    $this->assertDatabaseHas('cartons', [
+        'id' => $otherCarton->id,
+        'code' => 'OTHER',
+    ]);
+});
