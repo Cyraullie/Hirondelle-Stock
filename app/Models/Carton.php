@@ -6,8 +6,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['team_id', 'code', 'product_id'])]
+#[Fillable(['team_id', 'code'])]
 class Carton extends Model
 {
     public function team(): BelongsTo
@@ -15,9 +16,10 @@ class Carton extends Model
         return $this->belongsTo(Team::class);
     }
 
-    public function product(): BelongsTo
+    public function products(): BelongsToMany
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsToMany(Product::class, 'carton_products')
+            ->withTimestamps();
     }
 
     public function stocks(): HasMany

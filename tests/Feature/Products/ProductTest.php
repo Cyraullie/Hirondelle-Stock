@@ -28,7 +28,6 @@ beforeEach(function () {
     $this->createCarton = function (Product $product, array $attributes = []) {
         return Carton::create(array_merge([
             'team_id' => $product->team_id,
-            'product_id' => $product->id,
             'code' => 'C001',
         ], $attributes));
     };
@@ -181,6 +180,7 @@ test('the product page displays its cartons and stock totals', function () {
 
     CartonStock::create([
         'carton_id' => $carton1->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 10,
@@ -188,9 +188,14 @@ test('the product page displays its cartons and stock totals', function () {
 
     CartonStock::create([
         'carton_id' => $carton2->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 8,
+    ]);
+    $product->cartons()->syncWithoutDetaching([
+        $carton1->id,
+        $carton2->id,
     ]);
 
     $this->get(route('products.show', $product))
@@ -220,8 +225,17 @@ test('a product without cartons can be deleted', function () {
 test('a product with cartons cannot be deleted', function () {
     $product = ($this->createProduct)();
 
-    ($this->createCarton)($product, [
-        'code' => 'C001',
+    $carton = ($this->createCarton)($product);
+
+    $color = Color::create(['name' => 'Noir']);
+    $size = Size::create(['name' => 'M']);
+
+    CartonStock::create([
+        'carton_id' => $carton->id,
+        'product_id' => $product->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 0,
     ]);
 
     $this->from(route('products.show', $product))
@@ -231,20 +245,6 @@ test('a product with cartons cannot be deleted', function () {
 
     $this->assertDatabaseHas('products', [
         'id' => $product->id,
-    ]);
-});
-
-
-test('a carton can be created for a product', function () {
-    $product = ($this->createProduct)();
-
-    $this->post(route('products.cartons.store', $product), [
-        'code' => 'C001',
-    ])->assertRedirect(route('products.show', $product));
-
-    $this->assertDatabaseHas('cartons', [
-        'code' => 'C001',
-        'product_id' => $product->id,
     ]);
 });
 
@@ -262,7 +262,7 @@ test('carton codes must be unique', function () {
     expect(Carton::count())->toBe(1);
 });
 
-test('a carton code can be updated without changing its product', function () {
+test('a carton code can be updated', function () {
     $product = ($this->createProduct)();
 
     $carton = ($this->createCarton)($product);
@@ -270,21 +270,20 @@ test('a carton code can be updated without changing its product', function () {
     $this->put(
         route('products.cartons.update', [$product, $carton]),
         ['code' => 'C002']
-    )->assertRedirect(route('products.show', $product));
+    )->assertRedirect(route('products.cartons.show', [$product, $carton]));
 
     $this->assertDatabaseHas('cartons', [
         'id' => $carton->id,
-        'code' => 'C002',
-        'product_id' => $product->id,
+        'code' => 'C002'
     ]);
 });
 
-test('a carton belonging to another product cannot be updated', function () {
+test('a carton can be updated from another product in the same team', function () {
     $product1 = ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'Produit 1',
     ]);
-    
+
     $product2 = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Produit 2',
@@ -295,12 +294,14 @@ test('a carton belonging to another product cannot be updated', function () {
     $this->put(
         route('products.cartons.update', [$product1, $carton]),
         ['code' => 'C002']
-    )->assertNotFound();
+    )->assertRedirect(
+        route('products.cartons.show', [$product1, $carton])
+    );
 
     $this->assertDatabaseHas('cartons', [
         'id' => $carton->id,
-        'code' => 'C001',
-        'product_id' => $product2->id,
+        'code' => 'C002',
+        'team_id' => $product1->team_id,
     ]);
 });
 
@@ -314,6 +315,7 @@ test('an empty carton without history can be deleted', function () {
 
     $stock = CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 0,
@@ -342,6 +344,7 @@ test('a carton containing stock cannot be deleted', function () {
 
     CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 10,
@@ -357,6 +360,26 @@ test('a carton containing stock cannot be deleted', function () {
     ]);
 });
 
+test('an empty carton can be created for a product', function () {
+    $product = ($this->createProduct)();
+
+    $this->post(route('products.cartons.store', $product), [
+        'code' => 'C001',
+    ])->assertRedirect(
+        route('products.cartons.show', [
+            $product,
+            Carton::where('code', 'C001')->firstOrFail(),
+        ])
+    );
+
+    $this->assertDatabaseHas('cartons', [
+        'code' => 'C001',
+        'team_id' => $product->team_id,
+    ]);
+
+    expect(CartonStock::count())->toBe(0);
+});
+
 test('a carton with movement history cannot be deleted even when empty', function () {
     $product = ($this->createProduct)();
 
@@ -367,6 +390,7 @@ test('a carton with movement history cannot be deleted even when empty', functio
 
     $stock = CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 0,
@@ -406,6 +430,7 @@ test('the carton detail page displays its stock and color and size catalogs', fu
 
     CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 10,
@@ -437,6 +462,7 @@ test('the carton detail page displays its movement history', function () {
 
     $stock = CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 5,
@@ -468,12 +494,12 @@ test('the carton detail page displays its movement history', function () {
         );
 });
 
-test('a carton belonging to another product cannot be displayed', function () {
+test('a carton can be displayed from another product in the same team', function () {
     $product1 = ($this->createProduct)([
         'article_number' => '001234',
         'designation' => 'Produit 1',
     ]);
-    
+
     $product2 = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Produit 2',
@@ -482,7 +508,13 @@ test('a carton belonging to another product cannot be displayed', function () {
     $carton = ($this->createCarton)($product2);
 
     $this->get(route('products.cartons.show', [$product1, $carton]))
-        ->assertNotFound();
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('cartons/show')
+            ->where('product.id', $product1->id)
+            ->where('carton.code', $carton->code)
+            ->has('carton.stocks', 0)
+        );
 });
 
 
@@ -528,7 +560,6 @@ test('cartons from another team cannot be accessed or modified', function () {
 
     $otherCarton = Carton::create([
         'team_id' => $otherTeam->id,
-        'product_id' => $otherProduct->id,
         'code' => 'OTHER',
     ]);
 
@@ -547,5 +578,70 @@ test('cartons from another team cannot be accessed or modified', function () {
     $this->assertDatabaseHas('cartons', [
         'id' => $otherCarton->id,
         'code' => 'OTHER',
+    ]);
+});
+
+
+test('a product can be associated with an existing empty carton', function () {
+    $product = ($this->createProduct)();
+    $carton = ($this->createCarton)($product);
+
+    $this->post(route('products.cartons.attach-existing', $product), [
+        'carton_id' => $carton->id,
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('carton_products', [
+        'carton_id' => $carton->id,
+        'product_id' => $product->id,
+    ]);
+
+    expect(CartonStock::count())->toBe(0);
+});
+
+test('an empty product association without history can be removed', function () {
+    $product = ($this->createProduct)();
+    $carton = ($this->createCarton)($product);
+
+    $product->cartons()->attach($carton->id);
+
+    $this->delete(route(
+        'products.cartons.products.detach',
+        [$product, $carton, $product]
+    ))->assertRedirect();
+
+    $this->assertDatabaseMissing('carton_products', [
+        'carton_id' => $carton->id,
+        'product_id' => $product->id,
+    ]);
+});
+
+test('a product association cannot be removed while stock remains', function () {
+    $product = ($this->createProduct)();
+    $carton = ($this->createCarton)($product);
+
+    $product->cartons()->attach($carton->id);
+
+    $color = Color::create(['name' => 'Noir']);
+    $size = Size::create(['name' => 'M']);
+
+    CartonStock::create([
+        'carton_id' => $carton->id,
+        'product_id' => $product->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 5,
+    ]);
+
+    $this->from(route('products.cartons.show', [$product, $carton]))
+        ->delete(route(
+            'products.cartons.products.detach',
+            [$product, $carton, $product]
+        ))
+        ->assertRedirect()
+        ->assertSessionHasErrors('association');
+
+    $this->assertDatabaseHas('carton_products', [
+        'carton_id' => $carton->id,
+        'product_id' => $product->id,
     ]);
 });

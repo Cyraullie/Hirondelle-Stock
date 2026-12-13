@@ -7,7 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['carton_id', 'color_id', 'size_id', 'quantity'])]
+#[Fillable([
+    'carton_id',
+    'product_id',
+    'color_id',
+    'size_id',
+    'quantity',
+])]
 class CartonStock extends Model
 {
     protected function casts(): array
@@ -20,6 +26,11 @@ class CartonStock extends Model
     public function carton(): BelongsTo
     {
         return $this->belongsTo(Carton::class);
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     public function color(): BelongsTo

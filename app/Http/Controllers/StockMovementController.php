@@ -22,12 +22,16 @@ class StockMovementController extends Controller
 
         abort_unless(
             $product->team_id === $teamId
-            && $carton->team_id === $teamId
-            && $carton->product_id === $product->id,
+            && $carton->team_id === $teamId,
             404
         );
 
+        $selectedProduct = Product::query()
+            ->where('team_id', $teamId)
+            ->findOrFail($request->validated('product_id'));
+
         $service->record(
+            $selectedProduct,
             $carton,
             $request->validated(),
             $request->user()->id
