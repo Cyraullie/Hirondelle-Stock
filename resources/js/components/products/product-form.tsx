@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 type ProductFormProps = {
     form: {
         action: string;
-        method: string;
+        method: 'get' | 'post' | 'put' | 'patch' | 'delete';
     };
     product?: {
         article_number: string;

@@ -3,7 +3,7 @@ import { dashboard, login } from '@/routes';
 
 export default function Welcome() {
     const { auth, currentTeam } = usePage().props;
-    const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
+    const dashboardUrl = currentTeam ? dashboard() : '/';
 
     return (
         <>
