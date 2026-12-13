@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Carton;
 use App\Models\CartonStock;
 use App\Models\Color;
+use App\Models\Product;
 use App\Models\Size;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
@@ -13,19 +14,28 @@ use Illuminate\Validation\ValidationException;
 class StockMovementService
 {
     public function record(
+        Product $product,
         Carton $carton,
         array $data,
         ?int $userId
     ): StockMovement {
-        return DB::transaction(function () use ($carton, $data, $userId) {
-            // Sérialise les mouvements d'un même carton.
-            
-			$lockedCarton = Carton::query()
-				->where('team_id', $carton->team_id)
-				->lockForUpdate()
-				->findOrFail($carton->id);
+        return DB::transaction(function () use (
+            $product,
+            $carton,
+            $data,
+            $userId
+        ) {
+            if ($product->team_id !== $carton->team_id) {
+                abort(404);
+            }
 
-
+            $lockedCarton = Carton::query()
+                ->where('team_id', $carton->team_id)
+                ->lockForUpdate()
+                ->findOrFail($carton->id);
+            $lockedCarton->products()->syncWithoutDetaching([
+                $product->id,
+            ]);
             $color = isset($data['color_id'])
                 ? Color::findOrFail($data['color_id'])
                 : Color::firstOrCreate([
@@ -38,26 +48,27 @@ class StockMovementService
                     'name' => trim($data['new_size']),
                 ]);
 
-            
-            // Une sortie doit utiliser une variante déjà présente dans ce carton.
+            $stockQuery = CartonStock::query()
+                ->where('carton_id', $lockedCarton->id)
+                ->where('product_id', $product->id)
+                ->where('color_id', $color->id)
+                ->where('size_id', $size->id);
+
             if ($data['type'] === StockMovement::TYPE_EXIT) {
-                $stock = CartonStock::query()
-                    ->where('carton_id', $lockedCarton->id)
-                    ->where('color_id', $color->id)
-                    ->where('size_id', $size->id)
+                $stock = $stockQuery
                     ->lockForUpdate()
                     ->first();
 
                 if (! $stock) {
                     throw ValidationException::withMessages([
-                        'quantity' => 'Cette variante ne figure pas dans ce carton.',
+                        'quantity' => 'Cette variante de ce produit ne figure pas dans ce carton.',
                     ]);
                 }
             } else {
-                // Une seule ligne par carton / couleur / taille.
                 $stock = CartonStock::firstOrCreate(
                     [
                         'carton_id' => $lockedCarton->id,
+                        'product_id' => $product->id,
                         'color_id' => $color->id,
                         'size_id' => $size->id,
                     ],
@@ -87,7 +98,6 @@ class StockMovementService
                     'quantity' => "Stock insuffisant. Quantité disponible : {$before}.",
                 ]);
             }
-
 
             $stock->update([
                 'quantity' => $after,

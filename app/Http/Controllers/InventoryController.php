@@ -24,7 +24,7 @@ class InventoryController extends Controller
 
         $stocksQuery = CartonStock::query()
             ->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
-            ->join('products', 'cartons.product_id', '=', 'products.id')
+            ->join('products', 'carton_stocks.product_id', '=', 'products.id')
             ->join('colors', 'carton_stocks.color_id', '=', 'colors.id')
             ->join('sizes', 'carton_stocks.size_id', '=', 'sizes.id')
             ->where('products.team_id', $teamId)

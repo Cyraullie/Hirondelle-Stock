@@ -36,6 +36,22 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
         ->name('products.cartons.movements.store');
 
     Route::get('/inventory', InventoryController::class)->name('inventory.index');
+
+    // Associations produit / carton
+    Route::post(
+        '/products/{product}/cartons/{carton}/products',
+        [CartonController::class, 'attachProduct']
+    )->name('products.cartons.products.attach');
+
+    Route::delete(
+        '/products/{product}/cartons/{carton}/products/{associatedProduct}',
+        [CartonController::class, 'detachProduct']
+    )->name('products.cartons.products.detach');
+
+    Route::post(
+        '/products/{product}/carton-associations',
+        [ProductController::class, 'attachCarton']
+    )->name('products.cartons.attach-existing');
 });
 
 // Ancien dashboard par équipe : conservé pour ne pas supprimer

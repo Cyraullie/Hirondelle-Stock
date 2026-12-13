@@ -15,6 +15,11 @@ type Carton = {
     quantity: number;
 };
 
+type CartonOption = {
+    id: number;
+    code: string;
+};
+
 type Product = {
     id: number;
     article_number: string;
@@ -31,9 +36,10 @@ type Product = {
 
 type Props = {
     product: Product;
+    availableCartons: CartonOption[];
 };
 
-export default function ProductsShow({ product }: Props) {
+export default function ProductsShow({ product, availableCartons }: Props) {
     const deleteProduct = () => {
         if (
             !window.confirm(
@@ -49,13 +55,27 @@ export default function ProductsShow({ product }: Props) {
     const deleteCarton = (carton: Carton) => {
         if (
             !window.confirm(
-                `Voulez-vous vraiment supprimer le carton ${carton.code} ?`,
+                `Voulez-vous vraiment supprimer le carton ${carton.code} ? Cette action est impossible si le carton contient du stock ou possède un historique.`,
             )
         ) {
             return;
         }
 
         router.delete(`/products/${product.id}/cartons/${carton.id}`);
+    };
+
+    const detachCarton = (carton: Carton) => {
+        if (
+            !window.confirm(
+                `Retirer l'association avec le carton ${carton.code} ? Cette action sera refusée si le carton contient encore du stock ou possède un historique de mouvements pour ce produit.`,
+            )
+        ) {
+            return;
+        }
+
+        router.delete(
+            `/products/${product.id}/cartons/${carton.id}/products/${product.id}`,
+        );
     };
 
     return (
@@ -122,7 +142,7 @@ export default function ProductsShow({ product }: Props) {
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-sm font-medium text-muted-foreground">
-                                Cartons associés
+                                Cartons contenant ce produit
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
@@ -134,7 +154,68 @@ export default function ProductsShow({ product }: Props) {
                             </p>
                         </CardContent>
                     </Card>
-
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Associer un carton existant</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {availableCartons.length > 0 ? (
+                                <Form
+                                    action={`/products/${product.id}/carton-associations`}
+                                    method="post"
+                                    className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <div className="grid flex-1 gap-2">
+                                                <Label htmlFor="existing-carton">
+                                                    Carton
+                                                </Label>
+                                                <select
+                                                    id="existing-carton"
+                                                    name="carton_id"
+                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    required
+                                                    defaultValue=""
+                                                >
+                                                    <option value="" disabled>
+                                                        Choisir un carton
+                                                    </option>
+                                                    {availableCartons.map(
+                                                        (carton) => (
+                                                            <option
+                                                                key={carton.id}
+                                                                value={
+                                                                    carton.id
+                                                                }
+                                                            >
+                                                                {carton.code}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={errors.carton_id}
+                                                />
+                                            </div>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                <Plus />
+                                                Associer
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Aucun autre carton disponible pour cette
+                                    association.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -146,7 +227,7 @@ export default function ProductsShow({ product }: Props) {
                                 {product.variants.length}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                combinaison(s) couleur / taille
+                                combinaison(s) produit / couleur / taille
                             </p>
                         </CardContent>
                     </Card>
@@ -218,9 +299,14 @@ export default function ProductsShow({ product }: Props) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Ajouter un carton</CardTitle>
+                        <CardTitle>Créer un carton vide</CardTitle>
                     </CardHeader>
                     <CardContent>
+                        <p className="mb-4 text-sm text-muted-foreground">
+                            Le carton sera créé sans stock. Tu pourras ensuite y
+                            ajouter ce produit ou d'autres produits depuis sa
+                            fiche.
+                        </p>
                         <Form
                             action={`/products/${product.id}/cartons`}
                             method="post"
@@ -253,7 +339,7 @@ export default function ProductsShow({ product }: Props) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Cartons associés</CardTitle>
+                        <CardTitle>Cartons contenant ce produit</CardTitle>
                     </CardHeader>
                     <CardContent>
                         {product.cartons.length > 0 ? (
@@ -297,6 +383,17 @@ export default function ProductsShow({ product }: Props) {
                                                         <ExternalLink />
                                                         Ouvrir
                                                     </Link>
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="destructive"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        detachCarton(carton)
+                                                    }
+                                                >
+                                                    <Trash2 />
+                                                    Dissocier
                                                 </Button>
                                             </div>
                                         </div>
@@ -350,12 +447,7 @@ export default function ProductsShow({ product }: Props) {
                                                 onClick={() =>
                                                     deleteCarton(carton)
                                                 }
-                                                disabled={carton.quantity > 0}
-                                                title={
-                                                    carton.quantity > 0
-                                                        ? 'Ce carton contient encore du stock.'
-                                                        : 'Supprimer le carton'
-                                                }
+                                                title="La suppression sera refusée si le carton contient du stock ou possède un historique."
                                             >
                                                 <Trash2 />
                                                 Supprimer
@@ -366,7 +458,7 @@ export default function ProductsShow({ product }: Props) {
                             </div>
                         ) : (
                             <p className="py-6 text-center text-sm text-muted-foreground">
-                                Aucun carton associé à ce produit.
+                                Aucun carton ne contient encore ce produit.
                             </p>
                         )}
                     </CardContent>

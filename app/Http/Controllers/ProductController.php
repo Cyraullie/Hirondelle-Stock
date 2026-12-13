@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveProductRequest;
+use App\Models\Carton;
 use App\Models\CartonStock;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -10,12 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
-    /**
-     * Display products belonging to the current team.
-     */
     public function index(Request $request): Response
     {
         $teamId = $request->user()->current_team_id;
@@ -23,23 +22,29 @@ class ProductController extends Controller
 
         $products = Product::query()
             ->where('team_id', $teamId)
+            ->select('products.*')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('article_number', 'like', "%{$search}%")
                         ->orWhere('designation', 'like', "%{$search}%");
                 });
             })
-           ->withCount([
-				'cartons' => fn ($query) => $query->where('team_id', $teamId),
-			])
-			->selectSub(
-				CartonStock::query()
-					->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
-					->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
-					->whereColumn('cartons.product_id', 'products.id')
-					->where('cartons.team_id', $teamId),
-				'total_quantity'
-			)
+            ->selectSub(
+                Carton::query()
+                    ->join('carton_products', 'cartons.id', '=', 'carton_products.carton_id')
+                    ->selectRaw('COUNT(DISTINCT cartons.id)')
+                    ->whereColumn('carton_products.product_id', 'products.id')
+                    ->where('cartons.team_id', $teamId),
+                'cartons_count'
+            )
+            ->selectSub(
+                CartonStock::query()
+                    ->join('cartons', 'carton_stocks.carton_id', '=', 'cartons.id')
+                    ->selectRaw('COALESCE(SUM(carton_stocks.quantity), 0)')
+                    ->whereColumn('carton_stocks.product_id', 'products.id')
+                    ->where('cartons.team_id', $teamId),
+                'total_quantity'
+            )
             ->orderBy('designation')
             ->paginate(15)
             ->withQueryString();
@@ -52,17 +57,11 @@ class ProductController extends Controller
         ]);
     }
 
-    /**
-     * Show the product creation form.
-     */
     public function create(): Response
     {
         return Inertia::render('products/create');
     }
 
-    /**
-     * Store a new product in the current team.
-     */
     public function store(SaveProductRequest $request): RedirectResponse
     {
         $product = Product::create([
@@ -78,27 +77,34 @@ class ProductController extends Controller
         return to_route('products.show', $product);
     }
 
-    /**
-     * Display a product and its stock.
-     */
     public function show(Product $product): Response
     {
         $this->ensureProductBelongsToCurrentTeam($product);
 
         $teamId = auth()->user()->current_team_id;
 
-		$product->load([
-			'cartons' => fn ($query) => $query
-				->where('team_id', $teamId)
-				->withSum('stocks', 'quantity')
-				->orderBy('code'),
-		]);
+        $cartons = $product->cartons()
+            ->where('cartons.team_id', $teamId)
+            ->withSum([
+                'stocks' => fn ($query) => $query
+                    ->where('product_id', $product->id),
+            ], 'quantity')
+            ->orderBy('code')
+            ->get();
+
+        $availableCartons = Carton::query()
+            ->where('team_id', $teamId)
+            ->whereDoesntHave('products', fn ($query) => $query
+                ->where('products.id', $product->id)
+            )
+            ->orderBy('code')
+            ->get(['id', 'code']);
 
         $stockByVariant = CartonStock::query()
+            ->where('product_id', $product->id)
             ->whereHas('carton', fn ($query) => $query
-				->where('product_id', $product->id)
-				->where('team_id', $teamId)
-			)
+                ->where('team_id', $teamId)
+            )
             ->join('colors', 'carton_stocks.color_id', '=', 'colors.id')
             ->join('sizes', 'carton_stocks.size_id', '=', 'sizes.id')
             ->select([
@@ -125,7 +131,7 @@ class ProductController extends Controller
                 'designation' => $product->designation,
                 'description' => $product->description,
                 'total_quantity' => $stockByVariant->sum('quantity'),
-                'cartons' => $product->cartons->map(fn ($carton) => [
+                'cartons' => $cartons->map(fn ($carton) => [
                     'id' => $carton->id,
                     'code' => $carton->code,
                     'quantity' => (int) ($carton->stocks_sum_quantity ?? 0),
@@ -136,12 +142,10 @@ class ProductController extends Controller
                     'quantity' => (int) $variant->quantity,
                 ]),
             ],
+            'availableCartons' => $availableCartons,
         ]);
     }
 
-    /**
-     * Show the product edit form.
-     */
     public function edit(Product $product): Response
     {
         $this->ensureProductBelongsToCurrentTeam($product);
@@ -156,9 +160,6 @@ class ProductController extends Controller
         ]);
     }
 
-    /**
-     * Update a product.
-     */
     public function update(
         SaveProductRequest $request,
         Product $product
@@ -175,14 +176,14 @@ class ProductController extends Controller
         return to_route('products.show', $product);
     }
 
-    /**
-     * Delete a product if it has no cartons.
-     */
     public function destroy(Product $product): RedirectResponse
     {
         $this->ensureProductBelongsToCurrentTeam($product);
 
-        if ($product->cartons()->exists()) {
+        if (
+            $product->cartonStocks()->exists()
+            || $product->cartons()->exists()
+        ) {
             return back()->withErrors([
                 'product' => 'Ce produit ne peut pas être supprimé car des cartons lui sont associés.',
             ]);
@@ -198,14 +199,40 @@ class ProductController extends Controller
         return to_route('products.index');
     }
 
-    /**
-     * Ensure that a product belongs to the current team.
-     */
     private function ensureProductBelongsToCurrentTeam(Product $product): void
     {
         abort_unless(
             $product->team_id === auth()->user()->current_team_id,
             404
         );
+    }
+
+    public function attachCarton(
+        Request $request,
+        Product $product
+    ): RedirectResponse {
+        $this->ensureProductBelongsToCurrentTeam($product);
+
+        $data = $request->validate([
+            'carton_id' => [
+                'required',
+                'integer',
+                Rule::exists('cartons', 'id')
+                    ->where('team_id', $product->team_id),
+            ],
+        ]);
+
+        $carton = Carton::findOrFail($data['carton_id']);
+        abort_unless($carton->team_id === $product->team_id, 404);
+        $product->cartons()->syncWithoutDetaching([
+            $carton->id,
+        ]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Produit associé au carton.',
+        ]);
+
+        return back();
     }
 }

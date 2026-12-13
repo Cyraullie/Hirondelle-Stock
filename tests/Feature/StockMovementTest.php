@@ -28,7 +28,6 @@ beforeEach(function () {
     $this->createCarton = function (Product $product, array $attributes = []) {
         return Carton::create(array_merge([
             'team_id' => $product->team_id,
-            'product_id' => $product->id,
             'code' => 'C001',
         ], $attributes));
     };
@@ -44,6 +43,7 @@ test('a stock entry can create a new color and size', function () {
         [
             'type' => StockMovement::TYPE_ENTRY,
             'new_color' => 'Noir',
+            'product_id' => $this->product->id,
             'new_size' => 'M',
             'quantity' => 20,
             'reason' => 'Réception initiale',
@@ -57,12 +57,16 @@ test('a stock entry can create a new color and size', function () {
 
     $stock = CartonStock::where([
         'carton_id' => $this->carton->id,
+        'product_id' => $this->product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
     ])->firstOrFail();
 
     expect($stock->quantity)->toBe(20);
-
+    $this->assertDatabaseHas('carton_products', [
+        'carton_id' => $this->carton->id,
+        'product_id' => $this->product->id,
+    ]);
     $this->assertDatabaseHas('stock_movements', [
         'carton_stock_id' => $stock->id,
         'user_id' => $this->user->id,
@@ -80,6 +84,7 @@ test('a second entry increases an existing variant and preserves history', funct
 
     $stock = CartonStock::create([
         'carton_id' => $this->carton->id,
+        'product_id' => $this->product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 10,
@@ -90,6 +95,7 @@ test('a second entry increases an existing variant and preserves history', funct
         [
             'type' => 'entry',
             'color_id' => $color->id,
+            'product_id' => $this->product->id,
             'size_id' => $size->id,
             'quantity' => 5,
         ]
@@ -115,6 +121,7 @@ test('a stock exit decreases the quantity and records the movement', function ()
 
     $stock = CartonStock::create([
         'carton_id' => $this->carton->id,
+        'product_id' => $this->product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 10,
@@ -125,6 +132,7 @@ test('a stock exit decreases the quantity and records the movement', function ()
         [
             'type' => 'exit',
             'color_id' => $color->id,
+            'product_id' => $this->product->id,
             'size_id' => $size->id,
             'quantity' => 4,
             'reason' => 'Préparation commande',
@@ -150,6 +158,7 @@ test('a stock exit greater than available quantity is rejected', function () {
 
     $stock = CartonStock::create([
         'carton_id' => $this->carton->id,
+        'product_id' => $this->product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 5,
@@ -160,6 +169,7 @@ test('a stock exit greater than available quantity is rejected', function () {
             route('products.cartons.movements.store', [$this->product, $this->carton]),
             [
                 'type' => 'exit',
+                'product_id' => $this->product->id,
                 'color_id' => $color->id,
                 'size_id' => $size->id,
                 'quantity' => 8,
@@ -182,6 +192,7 @@ test('a stock exit for a variant absent from the carton is rejected', function (
             [
                 'type' => 'exit',
                 'color_id' => $color->id,
+                'product_id' => $this->product->id,
                 'size_id' => $size->id,
                 'quantity' => 1,
             ]
@@ -200,6 +211,7 @@ test('a stock exit cannot create a new color or size', function () {
             [
                 'type' => 'exit',
                 'new_color' => 'Vert',
+                'product_id' => $this->product->id,
                 'new_size' => 'XL',
                 'quantity' => 1,
             ]
@@ -215,7 +227,7 @@ test('a stock exit cannot create a new color or size', function () {
     expect(StockMovement::count())->toBe(0);
 });
 
-test('a carton belonging to another product cannot receive a movement', function () {
+test('a carton can contain stock for multiple products independently', function () {
     $otherProduct = ($this->createProduct)([
         'article_number' => '005678',
         'designation' => 'Pantalon',
@@ -224,15 +236,28 @@ test('a carton belonging to another product cannot receive a movement', function
     $this->post(
         route('products.cartons.movements.store', [$otherProduct, $this->carton]),
         [
+            'product_id' => $otherProduct->id,
             'type' => 'entry',
-            'new_color' => 'Noir',
-            'new_size' => 'M',
+            'new_color' => 'Rouge',
+            'new_size' => 'L',
             'quantity' => 10,
         ]
-    )->assertNotFound();
+    )->assertRedirect(
+        route('products.cartons.show', [$otherProduct, $this->carton])
+    );
 
-    expect(CartonStock::count())->toBe(0);
-    expect(StockMovement::count())->toBe(0);
+    $color = Color::where('name', 'Rouge')->firstOrFail();
+    $size = Size::where('name', 'L')->firstOrFail();
+
+    $this->assertDatabaseHas('carton_stocks', [
+        'carton_id' => $this->carton->id,
+        'product_id' => $otherProduct->id,
+        'color_id' => $color->id,
+        'size_id' => $size->id,
+        'quantity' => 10,
+    ]);
+
+    expect(CartonStock::count())->toBe(1);
 });
 
 
@@ -247,7 +272,6 @@ test('a user cannot record a stock movement in another team', function () {
 
     $otherCarton = Carton::create([
         'team_id' => $otherTeam->id,
-        'product_id' => $otherProduct->id,
         'code' => 'OTHER',
     ]);
 
@@ -256,6 +280,7 @@ test('a user cannot record a stock movement in another team', function () {
         [
             'type' => 'entry',
             'new_color' => 'Noir',
+            'product_id' => $this->product->id,
             'new_size' => 'M',
             'quantity' => 10,
         ]

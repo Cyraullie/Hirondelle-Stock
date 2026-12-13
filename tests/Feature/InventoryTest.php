@@ -27,7 +27,6 @@ beforeEach(function () {
     $this->createCarton = function (Product $product, array $attributes = []) {
         return Carton::create(array_merge([
             'team_id' => $product->team_id,
-            'product_id' => $product->id,
             'code' => 'C001',
         ], $attributes));
     };
@@ -43,6 +42,7 @@ test('the global inventory page displays available stock', function () {
 
     CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 12,
@@ -73,6 +73,7 @@ test('the global inventory hides zero quantity rows', function () {
 
     CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 0,
@@ -111,6 +112,7 @@ test('the global inventory can be filtered by product color and size', function 
 
     CartonStock::create([
         'carton_id' => $carton1->id,
+        'product_id' => $product1->id,
         'color_id' => $black->id,
         'size_id' => $medium->id,
         'quantity' => 10,
@@ -118,6 +120,7 @@ test('the global inventory can be filtered by product color and size', function 
 
     CartonStock::create([
         'carton_id' => $carton2->id,
+        'product_id' => $product2->id,
         'color_id' => $white->id,
         'size_id' => $large->id,
         'quantity' => 8,
@@ -148,6 +151,7 @@ test('the global inventory can be searched by carton code', function () {
 
     CartonStock::create([
         'carton_id' => $carton->id,
+        'product_id' => $product->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 12,
@@ -178,7 +182,6 @@ test('the inventory only displays stock from the current team', function () {
 
     $otherCarton = Carton::create([
         'team_id' => $otherTeam->id,
-        'product_id' => $otherProduct->id,
         'code' => 'OTHER',
     ]);
 
@@ -187,6 +190,7 @@ test('the inventory only displays stock from the current team', function () {
 
     CartonStock::create([
         'carton_id' => $otherCarton->id,
+        'product_id' => $otherProduct->id,
         'color_id' => $color->id,
         'size_id' => $size->id,
         'quantity' => 50,

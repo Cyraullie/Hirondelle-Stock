@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+
 use App\Http\Requests\SaveCartonRequest;
 use App\Models\Carton;
 use App\Models\Color;
@@ -10,6 +11,8 @@ use App\Models\Size;
 use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +24,7 @@ class CartonController extends Controller
     ): RedirectResponse {
         $this->ensureProductBelongsToCurrentTeam($product);
 
-        $product->cartons()->create([
+        $carton = Carton::create([
             ...$request->validated(),
             'team_id' => $product->team_id,
         ]);
@@ -31,7 +34,7 @@ class CartonController extends Controller
             'message' => 'Carton créé avec succès.',
         ]);
 
-        return to_route('products.show', $product);
+        return to_route('products.cartons.show', [$product, $carton]);
     }
 
     public function update(
@@ -39,7 +42,7 @@ class CartonController extends Controller
         Product $product,
         Carton $carton
     ): RedirectResponse {
-        $this->ensureCartonBelongsToProductAndTeam($product, $carton);
+        $this->ensureCartonBelongsToCurrentTeam($product, $carton);
 
         $carton->update($request->validated());
 
@@ -48,14 +51,14 @@ class CartonController extends Controller
             'message' => 'Carton modifié avec succès.',
         ]);
 
-        return to_route('products.show', $product);
+        return to_route('products.cartons.show', [$product, $carton]);
     }
 
     public function destroy(
         Product $product,
         Carton $carton
     ): RedirectResponse {
-        $this->ensureCartonBelongsToProductAndTeam($product, $carton);
+        $this->ensureCartonBelongsToCurrentTeam($product, $carton);
 
         $deleted = DB::transaction(function () use ($carton) {
             $stocks = $carton->stocks()
@@ -74,6 +77,7 @@ class CartonController extends Controller
                 return false;
             }
 
+            $carton->products()->detach();
             $carton->stocks()->delete();
             $carton->delete();
 
@@ -98,20 +102,32 @@ class CartonController extends Controller
         Product $product,
         Carton $carton
     ): Response {
-        $this->ensureCartonBelongsToProductAndTeam($product, $carton);
+        $this->ensureCartonBelongsToCurrentTeam($product, $carton);
+        $associatedProducts = $carton->products()
+            ->orderBy('designation')
+            ->get(['products.id', 'products.article_number', 'products.designation']);
 
+        $availableProducts = Product::query()
+            ->where('team_id', $carton->team_id)
+            ->whereDoesntHave('cartons', fn ($query) => $query
+                ->where('cartons.id', $carton->id)
+            )
+            ->orderBy('designation')
+            ->get(['id', 'article_number', 'designation']);
         $carton->load([
             'stocks' => fn ($query) => $query
-                ->with(['color', 'size'])
+                ->with(['product', 'color', 'size'])
+                ->orderBy('product_id')
                 ->orderBy('color_id')
                 ->orderBy('size_id'),
         ]);
 
         $movements = StockMovement::query()
-            ->whereHas('cartonStock', function ($query) use ($carton) {
-                $query->where('carton_id', $carton->id);
-            })
+            ->whereHas('cartonStock', fn ($query) => $query
+                ->where('carton_id', $carton->id)
+            )
             ->with([
+                'cartonStock.product',
                 'cartonStock.color',
                 'cartonStock.size',
                 'user:id,name',
@@ -126,6 +142,8 @@ class CartonController extends Controller
                 'article_number' => $product->article_number,
                 'designation' => $product->designation,
             ],
+            'associatedProducts' => $associatedProducts,
+            'availableProducts' => $availableProducts,
 
             'carton' => [
                 'id' => $carton->id,
@@ -134,6 +152,9 @@ class CartonController extends Controller
 
                 'stocks' => $carton->stocks->map(fn ($stock) => [
                     'id' => $stock->id,
+                    'product_id' => $stock->product_id,
+                    'product_article_number' => $stock->product->article_number,
+                    'product_designation' => $stock->product->designation,
                     'color_id' => $stock->color_id,
                     'color' => $stock->color->name,
                     'size_id' => $stock->size_id,
@@ -141,6 +162,11 @@ class CartonController extends Controller
                     'quantity' => $stock->quantity,
                 ]),
             ],
+
+            'products' => Product::query()
+                ->where('team_id', $carton->team_id)
+                ->orderBy('designation')
+                ->get(['id', 'article_number', 'designation']),
 
             'colors' => Color::query()->orderBy('name')->get(['id', 'name']),
             'sizes' => Size::query()->orderBy('name')->get(['id', 'name']),
@@ -153,6 +179,7 @@ class CartonController extends Controller
                 'quantity_after' => $movement->quantity_after,
                 'reason' => $movement->reason,
                 'created_at' => $movement->created_at?->toISOString(),
+                'product' => $movement->cartonStock->product->designation,
                 'color' => $movement->cartonStock->color->name,
                 'size' => $movement->cartonStock->size->name,
                 'user' => $movement->user?->name,
@@ -168,16 +195,99 @@ class CartonController extends Controller
         );
     }
 
-    private function ensureCartonBelongsToProductAndTeam(
+    private function ensureCartonBelongsToCurrentTeam(
         Product $product,
         Carton $carton
     ): void {
         $this->ensureProductBelongsToCurrentTeam($product);
 
         abort_unless(
-            $carton->product_id === $product->id
-            && $carton->team_id === $product->team_id,
+            $carton->team_id === $product->team_id,
             404
         );
+    }
+
+    public function attachProduct(
+        Request $request,
+        Product $product,
+        Carton $carton
+    ): RedirectResponse {
+        $this->ensureCartonBelongsToCurrentTeam($product, $carton);
+
+        $data = $request->validate([
+            'product_id' => [
+                'required',
+                'integer',
+                Rule::exists('products', 'id')
+                    ->where('team_id', $carton->team_id),
+            ],
+        ]);
+
+        $carton->products()->syncWithoutDetaching([
+            $data['product_id'],
+        ]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Produit associé au carton.',
+        ]);
+
+        return back();
+    }
+
+    public function detachProduct(
+        Product $product,
+        Carton $carton,
+        Product $associatedProduct
+    ): RedirectResponse {
+        $this->ensureCartonBelongsToCurrentTeam($product, $carton);
+
+        abort_unless(
+            $associatedProduct->team_id === $carton->team_id,
+            404
+        );
+
+        $detached = DB::transaction(function () use ($carton, $associatedProduct) {
+            $lockedCarton = Carton::query()
+                ->where('team_id', $carton->team_id)
+                ->lockForUpdate()
+                ->findOrFail($carton->id);
+
+            $stocks = $lockedCarton->stocks()
+                ->where('product_id', $associatedProduct->id)
+                ->lockForUpdate()
+                ->get();
+
+            $hasStock = $stocks->contains(
+                fn ($stock) => $stock->quantity > 0
+            );
+
+            $hasHistory = $stocks->contains(
+                fn ($stock) => $stock->movements()->exists()
+            );
+
+            if ($hasStock || $hasHistory) {
+                return false;
+            }
+
+            $stocks->each->delete();
+
+            $lockedCarton->products()->detach($associatedProduct->id);
+
+            return true;
+        });
+
+        if (! $detached) {
+            return back()->withErrors([
+                'association' => 'Impossible de retirer ce produit : il possède encore du stock ou un historique de mouvements dans ce carton.',
+            ]);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Association supprimée.',
+        ]);
+
+        return back();
     }
 }

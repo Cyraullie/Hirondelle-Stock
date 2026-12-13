@@ -2,23 +2,30 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class SaveStockMovementRequest extends FormRequest
 {
-
-	public function authorize(): bool
-	{
-		return $this->user()?->currentTeam !== null;
-	}
+    public function authorize(): bool
+    {
+        return $this->user()?->currentTeam !== null;
+    }
 
     public function rules(): array
     {
         $isEntry = $this->input('type') === StockMovement::TYPE_ENTRY;
+        $teamId = $this->user()->current_team_id;
 
         return [
+            'product_id' => [
+                'required',
+                'integer',
+                Rule::exists('products', 'id')->where('team_id', $teamId),
+            ],
+
             'type' => [
                 'required',
                 Rule::in([
@@ -78,6 +85,7 @@ class SaveStockMovementRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'product_id' => 'produit',
             'type' => 'type de mouvement',
             'quantity' => 'quantité',
             'color_id' => 'couleur',

@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     ArrowDownToLine,
@@ -6,6 +6,8 @@ import {
     ArrowUpFromLine,
     History,
     Package,
+    Plus,
+    Trash2,
 } from 'lucide-react';
 
 import Heading from '@/components/heading';
@@ -24,11 +26,26 @@ type Product = {
 
 type Stock = {
     id: number;
+    product_id: number;
+    product_article_number: string;
+    product_designation: string;
     color_id: number;
     color: string;
     size_id: number;
     size: string;
     quantity: number;
+};
+
+type ProductOption = {
+    id: number;
+    article_number: string;
+    designation: string;
+};
+
+type AssociatedProduct = {
+    id: number;
+    article_number: string;
+    designation: string;
 };
 
 type CatalogItem = {
@@ -40,6 +57,7 @@ type Movement = {
     id: number;
     type: 'entry' | 'exit';
     quantity_delta: number;
+    product: string;
     quantity_before: number;
     quantity_after: number;
     reason: string | null;
@@ -57,6 +75,9 @@ type PaginationLink = {
 
 type Props = {
     product: Product;
+    products: ProductOption[];
+    associatedProducts: AssociatedProduct[];
+    availableProducts: ProductOption[];
     carton: {
         id: number;
         code: string;
@@ -80,14 +101,33 @@ const selectClassName =
 export default function CartonsShow({
     product,
     carton,
+    products,
+    associatedProducts,
+    availableProducts,
     colors,
     sizes,
     movements,
 }: Props) {
     const availableStocks = carton.stocks.filter((stock) => stock.quantity > 0);
+    const detachProduct = (associatedProduct: AssociatedProduct) => {
+        if (
+            !window.confirm(
+                `Retirer ${associatedProduct.designation} de ce carton ? Cette action sera refusée si le produit possède encore du stock ou un historique de mouvements dans ce carton.`,
+            )
+        ) {
+            return;
+        }
 
+        router.delete(
+            `/products/${product.id}/cartons/${carton.id}/products/${associatedProduct.id}`,
+        );
+    };
     const [selectedStockId, setSelectedStockId] = useState(
         String(availableStocks[0]?.id ?? ''),
+    );
+
+    const [selectedProductId, setSelectedProductId] = useState(
+        String(products[0]?.id ?? ''),
     );
 
     const [colorMode, setColorMode] = useState(
@@ -212,6 +252,9 @@ export default function CartonsShow({
                                     <thead>
                                         <tr className="border-b text-left">
                                             <th className="py-3 font-medium">
+                                                Produit
+                                            </th>
+                                            <th className="py-3 font-medium">
                                                 Couleur
                                             </th>
                                             <th className="py-3 font-medium">
@@ -228,6 +271,21 @@ export default function CartonsShow({
                                                 key={stock.id}
                                                 className="border-b last:border-0"
                                             >
+                                                <td className="py-3">
+                                                    <Link
+                                                        href={`/products/${stock.product_id}`}
+                                                        className="font-medium hover:underline"
+                                                    >
+                                                        {
+                                                            stock.product_designation
+                                                        }
+                                                        <span className="block text-xs text-muted-foreground">
+                                                            {
+                                                                stock.product_article_number
+                                                            }
+                                                        </span>
+                                                    </Link>
+                                                </td>
                                                 <td className="py-3">
                                                     {stock.color}
                                                 </td>
@@ -249,7 +307,114 @@ export default function CartonsShow({
                         )}
                     </CardContent>
                 </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Produits associés à ce carton</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {associatedProducts.length > 0 ? (
+                            <div className="space-y-2">
+                                {associatedProducts.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                                    >
+                                        <Link
+                                            href={`/products/${item.id}`}
+                                            className="font-medium hover:underline"
+                                        >
+                                            {item.designation}
+                                            <span className="block text-xs text-muted-foreground">
+                                                {item.article_number}
+                                            </span>
+                                        </Link>
 
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            onClick={() => detachProduct(item)}
+                                        >
+                                            <Trash2 />
+                                            Dissocier
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Aucun produit n'est encore associé à ce carton.
+                            </p>
+                        )}
+
+                        <div className="border-t pt-4">
+                            <h3 className="mb-3 font-medium">
+                                Associer un produit existant
+                            </h3>
+
+                            {availableProducts.length > 0 ? (
+                                <Form
+                                    action={`/products/${product.id}/cartons/${carton.id}/products`}
+                                    method="post"
+                                    className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <div className="grid flex-1 gap-2">
+                                                <Label htmlFor="associate-product">
+                                                    Produit
+                                                </Label>
+                                                <select
+                                                    id="associate-product"
+                                                    name="product_id"
+                                                    className={selectClassName}
+                                                    defaultValue=""
+                                                    required
+                                                >
+                                                    <option value="" disabled>
+                                                        Choisir un produit
+                                                    </option>
+                                                    {availableProducts.map(
+                                                        (item) => (
+                                                            <option
+                                                                key={item.id}
+                                                                value={item.id}
+                                                            >
+                                                                {
+                                                                    item.article_number
+                                                                }{' '}
+                                                                —{' '}
+                                                                {
+                                                                    item.designation
+                                                                }
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={errors.product_id}
+                                                />
+                                            </div>
+
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                <Plus />
+                                                Associer
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Tous les produits de l'équipe sont déjà
+                                    associés à ce carton.
+                                </p>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
                 <div className="grid gap-6 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
@@ -272,7 +437,36 @@ export default function CartonsShow({
                                             name="type"
                                             value="entry"
                                         />
-
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="entry-product">
+                                                Produit
+                                            </Label>
+                                            <select
+                                                id="entry-product"
+                                                name="product_id"
+                                                className={selectClassName}
+                                                value={selectedProductId}
+                                                onChange={(event) =>
+                                                    setSelectedProductId(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                required
+                                            >
+                                                {products.map((item) => (
+                                                    <option
+                                                        key={item.id}
+                                                        value={item.id}
+                                                    >
+                                                        {item.article_number} —{' '}
+                                                        {item.designation}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError
+                                                message={errors.product_id}
+                                            />
+                                        </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="entry-color">
                                                 Couleur
@@ -471,7 +665,14 @@ export default function CartonsShow({
                                                 name="type"
                                                 value="exit"
                                             />
-
+                                            <input
+                                                type="hidden"
+                                                name="product_id"
+                                                value={
+                                                    selectedStock?.product_id ??
+                                                    ''
+                                                }
+                                            />
                                             <div className="grid gap-2">
                                                 <Label htmlFor="exit-variant">
                                                     Variante
@@ -493,8 +694,11 @@ export default function CartonsShow({
                                                                 key={stock.id}
                                                                 value={stock.id}
                                                             >
-                                                                {stock.color} ·{' '}
-                                                                {stock.size} (
+                                                                {
+                                                                    stock.product_designation
+                                                                }{' '}
+                                                                — {stock.color}{' '}
+                                                                · {stock.size} (
                                                                 {stock.quantity}{' '}
                                                                 disponible(s))
                                                             </option>
@@ -622,6 +826,7 @@ export default function CartonsShow({
                                                             : 'Sortie'}
                                                     </Badge>
                                                     <span className="font-medium">
+                                                        {movement.product} ·{' '}
                                                         {movement.color} ·{' '}
                                                         {movement.size}
                                                     </span>
