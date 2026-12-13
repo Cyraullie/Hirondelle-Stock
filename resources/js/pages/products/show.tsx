@@ -163,44 +163,35 @@ export default function ProductsShow({ product, availableCartons }: Props) {
                                 <Form
                                     action={`/products/${product.id}/carton-associations`}
                                     method="post"
-                                    className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                                    className="flex flex-col gap-3 xl:flex-row xl:items-end"
                                 >
                                     {({ processing, errors }) => (
                                         <>
-                                            <div className="grid flex-1 gap-2">
-                                                <Label htmlFor="existing-carton">
-                                                    Carton
-                                                </Label>
+                                            <div className="grid min-w-0 flex-1 gap-2">
+                                                <Label htmlFor="existing-carton">Carton</Label>
                                                 <select
                                                     id="existing-carton"
                                                     name="carton_id"
-                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
                                                     required
                                                     defaultValue=""
                                                 >
                                                     <option value="" disabled>
                                                         Choisir un carton
                                                     </option>
-                                                    {availableCartons.map(
-                                                        (carton) => (
-                                                            <option
-                                                                key={carton.id}
-                                                                value={
-                                                                    carton.id
-                                                                }
-                                                            >
-                                                                {carton.code}
-                                                            </option>
-                                                        ),
-                                                    )}
+                                                    {availableCartons.map((carton) => (
+                                                        <option key={carton.id} value={carton.id}>
+                                                            {carton.code}
+                                                        </option>
+                                                    ))}
                                                 </select>
-                                                <InputError
-                                                    message={errors.carton_id}
-                                                />
+                                                <InputError message={errors.carton_id} />
                                             </div>
+
                                             <Button
                                                 type="submit"
                                                 disabled={processing}
+                                                className="sm:shrink-0"
                                             >
                                                 <Plus />
                                                 Associer
