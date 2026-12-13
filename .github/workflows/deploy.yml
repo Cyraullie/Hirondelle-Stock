@@ -145,14 +145,14 @@ jobs:
           test -n "$DEPLOY_PATH" || { echo "Secret DEPLOY_PATH manquant"; exit 1; }
 
           ARCHIVE_NAME="hirondelle-stock-${GITHUB_RUN_ID}.tar.gz"
-          scp -o BatchMode=no -o StrictHostKeyChecking=yes \
+          sshpass -e scp -o StrictHostKeyChecking=yes \
             "release/release.tar.gz" \
             "$SSH_USERNAME@$SSH_HOST:/tmp/$ARCHIVE_NAME"
 
           printf -v REMOTE_PATH '%q' "$DEPLOY_PATH"
           REMOTE_COMMAND="DEPLOY_PATH=$REMOTE_PATH ARCHIVE_NAME=$ARCHIVE_NAME bash -s"
 
-          ssh -o BatchMode=no -o StrictHostKeyChecking=yes \
+          sshpass -e ssh -o StrictHostKeyChecking=yes \
             "$SSH_USERNAME@$SSH_HOST" "$REMOTE_COMMAND" <<'REMOTE'
           set -Eeuo pipefail
 
