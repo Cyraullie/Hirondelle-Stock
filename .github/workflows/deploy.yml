@@ -56,6 +56,9 @@ jobs:
       - name: Installer les dépendances JavaScript
         run: npm ci
 
+      - name: Générer les routes Wayfinder
+        run: php artisan wayfinder:generate --with-form
+
       - name: Vérifier le formatage et le lint
         run: npm run check
 
