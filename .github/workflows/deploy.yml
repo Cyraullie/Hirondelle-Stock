@@ -65,6 +65,9 @@ jobs:
       - name: Vérifier les types TypeScript
         run: npm run types:check
 
+      - name: Compiler les assets
+        run: npm run build
+
       - name: Exécuter les tests Laravel
         env:
           APP_ENV: testing
@@ -76,9 +79,6 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: php artisan test
-
-      - name: Compiler les assets
-        run: npm run build
 
       - name: Préparer l'archive de déploiement
         run: |
