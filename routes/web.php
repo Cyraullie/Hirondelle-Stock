@@ -18,6 +18,31 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
+    // Gestion globale des cartons
+    Route::get('/cartons', [CartonController::class, 'index'])
+        ->name('cartons.index');
+    
+    Route::post('/cartons', [CartonController::class, 'storeStandalone'])
+        ->name('cartons.store');
+    
+    Route::get('/cartons/{carton}', [CartonController::class, 'showStandalone'])
+        ->name('cartons.show');
+    
+    Route::put('/cartons/{carton}', [CartonController::class, 'updateStandalone'])
+        ->name('cartons.update');
+    
+    Route::delete('/cartons/{carton}', [CartonController::class, 'destroyStandalone'])
+        ->name('cartons.destroy');
+    
+    Route::post('/cartons/{carton}/products', [CartonController::class, 'attachProductStandalone'])
+        ->name('cartons.products.attach');
+    
+    Route::delete('/cartons/{carton}/products/{associatedProduct}', [CartonController::class, 'detachProductStandalone'])
+        ->name('cartons.products.detach');
+    
+    Route::post('/cartons/{carton}/movements', [StockMovementController::class, 'storeStandalone'])
+        ->name('cartons.movements.store');
+
     Route::resource('products', ProductController::class);
 
     Route::post('/products/{product}/cartons', [CartonController::class, 'store'])

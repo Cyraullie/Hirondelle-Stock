@@ -1,5 +1,14 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import {
+    ArrowDownToLine,
+    ArrowLeft,
+    ArrowUpFromLine,
+    ExternalLink,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +29,22 @@ type CartonOption = {
     code: string;
 };
 
+type CatalogItem = {
+    id: number;
+    name: string;
+};
+
+type StockOption = {
+    id: number;
+    carton_id: number;
+    carton_code: string;
+    color_id: number;
+    color: string;
+    size_id: number;
+    size: string;
+    quantity: number;
+};
+
 type Product = {
     id: number;
     article_number: string;
@@ -37,9 +62,48 @@ type Product = {
 type Props = {
     product: Product;
     availableCartons: CartonOption[];
+    movementCartons: CartonOption[];
+    availableStocks: StockOption[];
+    colors: CatalogItem[];
+    sizes: CatalogItem[];
 };
 
-export default function ProductsShow({ product, availableCartons }: Props) {
+export default function ProductsShow({
+    product,
+    availableCartons,
+    movementCartons,
+    availableStocks,
+    colors,
+    sizes,
+}: Props) {
+    const [selectedCartonId, setSelectedCartonId] = useState(
+        String(movementCartons[0]?.id ?? ''),
+    );
+
+    const [colorMode, setColorMode] = useState(
+        colors.length > 0 ? 'existing' : 'new',
+    );
+
+    const [sizeMode, setSizeMode] = useState(
+        sizes.length > 0 ? 'existing' : 'new',
+    );
+
+    const [selectedColorId, setSelectedColorId] = useState(
+        String(colors[0]?.id ?? ''),
+    );
+
+    const [selectedSizeId, setSelectedSizeId] = useState(
+        String(sizes[0]?.id ?? ''),
+    );
+
+    const [selectedStockId, setSelectedStockId] = useState(
+        String(availableStocks[0]?.id ?? ''),
+    );
+
+    const selectedStock = availableStocks.find(
+        (stock) => String(stock.id) === selectedStockId,
+    );
+
     const deleteProduct = () => {
         if (
             !window.confirm(
@@ -168,7 +232,9 @@ export default function ProductsShow({ product, availableCartons }: Props) {
                                     {({ processing, errors }) => (
                                         <>
                                             <div className="grid min-w-0 flex-1 gap-2">
-                                                <Label htmlFor="existing-carton">Carton</Label>
+                                                <Label htmlFor="existing-carton">
+                                                    Carton
+                                                </Label>
                                                 <select
                                                     id="existing-carton"
                                                     name="carton_id"
@@ -179,13 +245,22 @@ export default function ProductsShow({ product, availableCartons }: Props) {
                                                     <option value="" disabled>
                                                         Choisir un carton
                                                     </option>
-                                                    {availableCartons.map((carton) => (
-                                                        <option key={carton.id} value={carton.id}>
-                                                            {carton.code}
-                                                        </option>
-                                                    ))}
+                                                    {availableCartons.map(
+                                                        (carton) => (
+                                                            <option
+                                                                key={carton.id}
+                                                                value={
+                                                                    carton.id
+                                                                }
+                                                            >
+                                                                {carton.code}
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
-                                                <InputError message={errors.carton_id} />
+                                                <InputError
+                                                    message={errors.carton_id}
+                                                />
                                             </div>
 
                                             <Button
@@ -236,6 +311,415 @@ export default function ProductsShow({ product, availableCartons }: Props) {
                         </CardContent>
                     </Card>
                 )}
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                    {/* ENTREE DE STOCK */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <ArrowDownToLine className="size-5" />
+                                Entrée de stock
+                            </CardTitle>
+                        </CardHeader>
+
+                        <CardContent>
+                            {movementCartons.length > 0 ? (
+                                <Form
+                                    action={`/products/${product.id}/cartons/${selectedCartonId}/movements`}
+                                    method="post"
+                                    className="space-y-4"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="type"
+                                                value="entry"
+                                            />
+
+                                            <input
+                                                type="hidden"
+                                                name="product_id"
+                                                value={product.id}
+                                            />
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="entry-carton">
+                                                    Carton
+                                                </Label>
+
+                                                <select
+                                                    id="entry-carton"
+                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    value={selectedCartonId}
+                                                    onChange={(event) =>
+                                                        setSelectedCartonId(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    required
+                                                >
+                                                    {movementCartons.map(
+                                                        (carton) => (
+                                                            <option
+                                                                key={carton.id}
+                                                                value={
+                                                                    carton.id
+                                                                }
+                                                            >
+                                                                {carton.code}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+
+                                                <InputError
+                                                    message={errors.product_id}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="entry-color">
+                                                    Couleur
+                                                </Label>
+
+                                                <select
+                                                    id="entry-color"
+                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    value={
+                                                        colorMode === 'new'
+                                                            ? 'new'
+                                                            : selectedColorId
+                                                    }
+                                                    onChange={(event) => {
+                                                        if (
+                                                            event.target
+                                                                .value === 'new'
+                                                        ) {
+                                                            setColorMode('new');
+                                                        } else {
+                                                            setColorMode(
+                                                                'existing',
+                                                            );
+                                                            setSelectedColorId(
+                                                                event.target
+                                                                    .value,
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    {colors.map((color) => (
+                                                        <option
+                                                            key={color.id}
+                                                            value={color.id}
+                                                        >
+                                                            {color.name}
+                                                        </option>
+                                                    ))}
+
+                                                    <option value="new">
+                                                        + Nouvelle couleur
+                                                    </option>
+                                                </select>
+
+                                                {colorMode === 'existing' ? (
+                                                    <input
+                                                        type="hidden"
+                                                        name="color_id"
+                                                        value={selectedColorId}
+                                                    />
+                                                ) : (
+                                                    <Input
+                                                        name="new_color"
+                                                        placeholder="Nom de la couleur"
+                                                        required
+                                                        maxLength={255}
+                                                    />
+                                                )}
+
+                                                <InputError
+                                                    message={errors.color_id}
+                                                />
+                                                <InputError
+                                                    message={errors.new_color}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="entry-size">
+                                                    Taille
+                                                </Label>
+
+                                                <select
+                                                    id="entry-size"
+                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    value={
+                                                        sizeMode === 'new'
+                                                            ? 'new'
+                                                            : selectedSizeId
+                                                    }
+                                                    onChange={(event) => {
+                                                        if (
+                                                            event.target
+                                                                .value === 'new'
+                                                        ) {
+                                                            setSizeMode('new');
+                                                        } else {
+                                                            setSizeMode(
+                                                                'existing',
+                                                            );
+                                                            setSelectedSizeId(
+                                                                event.target
+                                                                    .value,
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    {sizes.map((size) => (
+                                                        <option
+                                                            key={size.id}
+                                                            value={size.id}
+                                                        >
+                                                            {size.name}
+                                                        </option>
+                                                    ))}
+
+                                                    <option value="new">
+                                                        + Nouvelle taille
+                                                    </option>
+                                                </select>
+
+                                                {sizeMode === 'existing' ? (
+                                                    <input
+                                                        type="hidden"
+                                                        name="size_id"
+                                                        value={selectedSizeId}
+                                                    />
+                                                ) : (
+                                                    <Input
+                                                        name="new_size"
+                                                        placeholder="Nom de la taille"
+                                                        required
+                                                        maxLength={255}
+                                                    />
+                                                )}
+
+                                                <InputError
+                                                    message={errors.size_id}
+                                                />
+                                                <InputError
+                                                    message={errors.new_size}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="entry-quantity">
+                                                    Quantité à ajouter
+                                                </Label>
+
+                                                <Input
+                                                    id="entry-quantity"
+                                                    name="quantity"
+                                                    type="number"
+                                                    min="1"
+                                                    step="1"
+                                                    required
+                                                />
+
+                                                <InputError
+                                                    message={errors.quantity}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="entry-reason">
+                                                    Motif (facultatif)
+                                                </Label>
+
+                                                <textarea
+                                                    id="entry-reason"
+                                                    name="reason"
+                                                    rows={2}
+                                                    maxLength={2000}
+                                                    placeholder="Ex. : Réception de marchandise"
+                                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                />
+
+                                                <InputError
+                                                    message={errors.reason}
+                                                />
+                                            </div>
+
+                                            <Button
+                                                type="submit"
+                                                className="w-full"
+                                                disabled={
+                                                    processing ||
+                                                    !selectedCartonId
+                                                }
+                                            >
+                                                <ArrowDownToLine />
+                                                Enregistrer l'entrée
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Aucun carton disponible. Crée d'abord un
+                                    carton pour enregistrer une entrée.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* SORTIE DE STOCK */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <ArrowUpFromLine className="size-5" />
+                                Sortie de stock
+                            </CardTitle>
+                        </CardHeader>
+
+                        <CardContent>
+                            {availableStocks.length > 0 && selectedStock ? (
+                                <Form
+                                    action={`/products/${product.id}/cartons/${selectedStock.carton_id}/movements`}
+                                    method="post"
+                                    className="space-y-4"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="type"
+                                                value="exit"
+                                            />
+
+                                            <input
+                                                type="hidden"
+                                                name="product_id"
+                                                value={product.id}
+                                            />
+
+                                            <input
+                                                type="hidden"
+                                                name="color_id"
+                                                value={selectedStock.color_id}
+                                            />
+
+                                            <input
+                                                type="hidden"
+                                                name="size_id"
+                                                value={selectedStock.size_id}
+                                            />
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="exit-variant">
+                                                    Carton, couleur et taille
+                                                </Label>
+
+                                                <select
+                                                    id="exit-variant"
+                                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                    value={selectedStockId}
+                                                    onChange={(event) =>
+                                                        setSelectedStockId(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    required
+                                                >
+                                                    {availableStocks.map(
+                                                        (stock) => (
+                                                            <option
+                                                                key={stock.id}
+                                                                value={stock.id}
+                                                            >
+                                                                {
+                                                                    stock.carton_code
+                                                                }
+                                                                {' — '}
+                                                                {stock.color}
+                                                                {' · '}
+                                                                {stock.size}
+                                                                {' ('}
+                                                                {stock.quantity}
+                                                                {
+                                                                    ' disponible(s))'
+                                                                }
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="exit-quantity">
+                                                    Quantité à retirer
+                                                </Label>
+
+                                                <Input
+                                                    id="exit-quantity"
+                                                    name="quantity"
+                                                    type="number"
+                                                    min="1"
+                                                    max={selectedStock.quantity}
+                                                    step="1"
+                                                    required
+                                                />
+
+                                                <p className="text-xs text-muted-foreground">
+                                                    Disponible :{' '}
+                                                    {selectedStock.quantity}{' '}
+                                                    unité(s)
+                                                </p>
+
+                                                <InputError
+                                                    message={errors.quantity}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="exit-reason">
+                                                    Motif (facultatif)
+                                                </Label>
+
+                                                <textarea
+                                                    id="exit-reason"
+                                                    name="reason"
+                                                    rows={2}
+                                                    maxLength={2000}
+                                                    placeholder="Ex. : Préparation d'une commande"
+                                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                />
+
+                                                <InputError
+                                                    message={errors.reason}
+                                                />
+                                            </div>
+
+                                            <Button
+                                                type="submit"
+                                                variant="destructive"
+                                                className="w-full"
+                                                disabled={processing}
+                                            >
+                                                <ArrowUpFromLine />
+                                                Enregistrer la sortie
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Aucune variante en stock pour ce produit.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
 
                 <Card>
                     <CardHeader>

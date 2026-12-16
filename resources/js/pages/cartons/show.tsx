@@ -74,7 +74,7 @@ type PaginationLink = {
 };
 
 type Props = {
-    product: Product;
+    product: Product | null;
     products: ProductOption[];
     associatedProducts: AssociatedProduct[];
     availableProducts: ProductOption[];
@@ -108,6 +108,9 @@ export default function CartonsShow({
     sizes,
     movements,
 }: Props) {
+    const cartonPath = product
+        ? `/products/${product.id}/cartons/${carton.id}`
+        : `/cartons/${carton.id}`;
     const availableStocks = carton.stocks.filter((stock) => stock.quantity > 0);
     const detachProduct = (associatedProduct: AssociatedProduct) => {
         if (
@@ -118,9 +121,7 @@ export default function CartonsShow({
             return;
         }
 
-        router.delete(
-            `/products/${product.id}/cartons/${carton.id}/products/${associatedProduct.id}`,
-        );
+        router.delete(`${cartonPath}/products/${associatedProduct.id}`);
     };
     const [selectedStockId, setSelectedStockId] = useState(
         String(availableStocks[0]?.id ?? ''),
@@ -174,7 +175,13 @@ export default function CartonsShow({
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-start gap-3">
                         <Button variant="outline" size="icon" asChild>
-                            <Link href={`/products/${product.id}`}>
+                            <Link
+                                href={
+                                    product
+                                        ? `/products/${product.id}`
+                                        : '/cartons'
+                                }
+                            >
                                 <ArrowLeft />
                             </Link>
                         </Button>
@@ -182,7 +189,11 @@ export default function CartonsShow({
                         <Heading
                             variant="small"
                             title={`Carton ${carton.code}`}
-                            description={`${product.designation} · Référence ${product.article_number}`}
+                            description={
+                                product
+                                    ? `${product.designation} · Référence ${product.article_number}`
+                                    : `${associatedProducts.length} produit(s) associé(s)`
+                            }
                         />
                     </div>
 
@@ -354,7 +365,7 @@ export default function CartonsShow({
 
                             {availableProducts.length > 0 ? (
                                 <Form
-                                    action={`/products/${product.id}/cartons/${carton.id}/products`}
+                                    action={`${cartonPath}/products`}
                                     method="post"
                                     className="flex flex-col gap-3 sm:flex-row sm:items-end"
                                 >
@@ -426,7 +437,7 @@ export default function CartonsShow({
 
                         <CardContent>
                             <Form
-                                action={`/products/${product.id}/cartons/${carton.id}/movements`}
+                                action={`${cartonPath}/movements`}
                                 method="post"
                                 className="space-y-4"
                             >
@@ -654,7 +665,7 @@ export default function CartonsShow({
                         <CardContent>
                             {availableStocks.length > 0 ? (
                                 <Form
-                                    action={`/products/${product.id}/cartons/${carton.id}/movements`}
+                                    action={`${cartonPath}/movements`}
                                     method="post"
                                     className="space-y-4"
                                 >
@@ -695,10 +706,14 @@ export default function CartonsShow({
                                                                 value={stock.id}
                                                             >
                                                                 {
+                                                                    stock.product_article_number
+                                                                }{' '}
+                                                                —{' '}
+                                                                {
                                                                     stock.product_designation
                                                                 }{' '}
-                                                                — {stock.color}{' '}
-                                                                · {stock.size} (
+                                                                {stock.color} ·{' '}
+                                                                {stock.size} (
                                                                 {stock.quantity}{' '}
                                                                 disponible(s))
                                                             </option>
@@ -941,14 +956,12 @@ export default function CartonsShow({
 
 CartonsShow.layout = (props: Props) => ({
     breadcrumbs: [
-        { title: 'Produits', href: '/products' },
-        {
-            title: props.product.designation,
-            href: `/products/${props.product.id}`,
-        },
+        { title: 'Cartons', href: '/cartons' },
         {
             title: `Carton ${props.carton.code}`,
-            href: `/products/${props.product.id}/cartons/${props.carton.id}`,
+            href: props.product
+                ? `/products/${props.product.id}/cartons/${props.carton.id}`
+                : `/cartons/${props.carton.id}`,
         },
     ],
 });
