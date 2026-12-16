@@ -290,4 +290,57 @@ class CartonController extends Controller
 
         return back();
     }
+
+	public function index(): Response
+    {
+        $teamId = auth()->user()->current_team_id;
+    
+        $cartons = Carton::query()
+            ->where('team_id', $teamId)
+            ->with([
+                'stocks.product:id,article_number,designation',
+                'stocks.color:id,name',
+                'stocks.size:id,name',
+            ])
+            ->withSum('stocks', 'quantity')
+            ->withCount('products')
+            ->orderBy('code')
+            ->get()
+            ->map(fn ($carton) => [
+                'id' => $carton->id,
+                'code' => $carton->code,
+                'total_quantity' => (int) $carton->stocks_sum_quantity,
+                'products_count' => $carton->products_count,
+                'products' => $carton->stocks
+                    ->groupBy('product_id')
+                    ->map(fn ($stocks) => [
+                        'id' => $stocks->first()->product->id,
+                        'article_number' => $stocks->first()->product->article_number,
+                        'designation' => $stocks->first()->product->designation,
+                        'quantity' => $stocks->sum('quantity'),
+                    ])
+                    ->values(),
+            ]);
+    
+        return Inertia::render('cartons/index', [
+            'cartons' => $cartons,
+        ]);
+    }
+	
+
+	public function storeStandalone(
+        SaveCartonRequest $request
+    ): RedirectResponse {
+        $carton = Carton::create([
+            ...$request->validated(),
+            'team_id' => auth()->user()->current_team_id,
+        ]);
+    
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Carton créé avec succès.',
+        ]);
+    
+        return to_route('cartons.index');
+    }
 }
