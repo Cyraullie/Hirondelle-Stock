@@ -104,7 +104,7 @@ class CartonController extends Controller
     ): Response {
         $this->ensureCartonBelongsToCurrentTeam($product, $carton);
         $associatedProducts = $carton->products()
-            ->orderBy('designation')
+            ->orderBy('article_number')
             ->get(['products.id', 'products.article_number', 'products.designation']);
 
         $availableProducts = Product::query()
@@ -112,7 +112,7 @@ class CartonController extends Controller
             ->whereDoesntHave('cartons', fn ($query) => $query
                 ->where('cartons.id', $carton->id)
             )
-            ->orderBy('designation')
+            ->orderBy('article_number')
             ->get(['id', 'article_number', 'designation']);
         $carton->load([
             'stocks' => fn ($query) => $query
@@ -165,7 +165,7 @@ class CartonController extends Controller
 
             'products' => Product::query()
                 ->where('team_id', $carton->team_id)
-                ->orderBy('designation')
+                ->orderBy('article_number')
                 ->get(['id', 'article_number', 'designation']),
 
             'colors' => Color::query()->orderBy('name')->get(['id', 'name']),

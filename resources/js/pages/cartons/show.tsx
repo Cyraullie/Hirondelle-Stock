@@ -1,5 +1,5 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Form, Head, Link, router } from "@inertiajs/react";
+import { useState } from "react";
 import {
     ArrowDownToLine,
     ArrowLeft,
@@ -8,15 +8,15 @@ import {
     Package,
     Plus,
     Trash2,
-} from 'lucide-react';
+} from "lucide-react";
 
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import Heading from "@/components/heading";
+import InputError from "@/components/input-error";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type Product = {
     id: number;
@@ -55,7 +55,7 @@ type CatalogItem = {
 
 type Movement = {
     id: number;
-    type: 'entry' | 'exit';
+    type: "entry" | "exit";
     quantity_delta: number;
     product: string;
     quantity_before: number;
@@ -96,7 +96,7 @@ type Props = {
 };
 
 const selectClassName =
-    'h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50';
+    "h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50";
 
 export default function CartonsShow({
     product,
@@ -123,25 +123,25 @@ export default function CartonsShow({
         );
     };
     const [selectedStockId, setSelectedStockId] = useState(
-        String(availableStocks[0]?.id ?? ''),
+        String(availableStocks[0]?.id ?? ""),
     );
 
     const [selectedProductId, setSelectedProductId] = useState(
-        String(products[0]?.id ?? ''),
+        String(products[0]?.id ?? ""),
     );
 
     const [colorMode, setColorMode] = useState(
-        colors.length > 0 ? 'existing' : 'new',
+        colors.length > 0 ? "existing" : "new",
     );
     const [sizeMode, setSizeMode] = useState(
-        sizes.length > 0 ? 'existing' : 'new',
+        sizes.length > 0 ? "existing" : "new",
     );
 
     const [selectedColorId, setSelectedColorId] = useState(
-        String(colors[0]?.id ?? ''),
+        String(colors[0]?.id ?? ""),
     );
     const [selectedSizeId, setSelectedSizeId] = useState(
-        String(sizes[0]?.id ?? ''),
+        String(sizes[0]?.id ?? ""),
     );
 
     const selectedStock = availableStocks.find(
@@ -150,20 +150,20 @@ export default function CartonsShow({
 
     const formatDate = (date: string | null) => {
         if (!date) {
-            return 'Date inconnue';
+            return "Date inconnue";
         }
 
-        return new Date(date).toLocaleString('fr-CH', {
-            dateStyle: 'short',
-            timeStyle: 'short',
+        return new Date(date).toLocaleString("fr-CH", {
+            dateStyle: "short",
+            timeStyle: "short",
         });
     };
 
     const formatPaginationLabel = (label: string) => {
         return label
-            .replaceAll('&laquo;', '«')
-            .replaceAll('&raquo;', '»')
-            .replaceAll('&amp;', '&');
+            .replaceAll("&laquo;", "«")
+            .replaceAll("&raquo;", "»")
+            .replaceAll("&amp;", "&");
     };
 
     return (
@@ -188,10 +188,10 @@ export default function CartonsShow({
 
                     <Badge
                         variant={
-                            carton.total_quantity > 0 ? 'secondary' : 'outline'
+                            carton.total_quantity > 0 ? "secondary" : "outline"
                         }
                     >
-                        {carton.total_quantity > 0 ? 'En stock' : 'Carton vide'}
+                        {carton.total_quantity > 0 ? "En stock" : "Carton vide"}
                     </Badge>
                 </div>
 
@@ -382,8 +382,8 @@ export default function CartonsShow({
                                                             >
                                                                 {
                                                                     item.article_number
-                                                                }{' '}
-                                                                —{' '}
+                                                                }{" "}
+                                                                —{" "}
                                                                 {
                                                                     item.designation
                                                                 }
@@ -458,7 +458,7 @@ export default function CartonsShow({
                                                         key={item.id}
                                                         value={item.id}
                                                     >
-                                                        {item.article_number} —{' '}
+                                                        {item.article_number} —{" "}
                                                         {item.designation}
                                                     </option>
                                                 ))}
@@ -476,19 +476,19 @@ export default function CartonsShow({
                                                 id="entry-color"
                                                 className={selectClassName}
                                                 value={
-                                                    colorMode === 'new'
-                                                        ? 'new'
+                                                    colorMode === "new"
+                                                        ? "new"
                                                         : selectedColorId
                                                 }
                                                 onChange={(event) => {
                                                     if (
                                                         event.target.value ===
-                                                        'new'
+                                                        "new"
                                                     ) {
-                                                        setColorMode('new');
+                                                        setColorMode("new");
                                                     } else {
                                                         setColorMode(
-                                                            'existing',
+                                                            "existing",
                                                         );
                                                         setSelectedColorId(
                                                             event.target.value,
@@ -509,7 +509,7 @@ export default function CartonsShow({
                                                 </option>
                                             </select>
 
-                                            {colorMode === 'existing' ? (
+                                            {colorMode === "existing" ? (
                                                 <input
                                                     type="hidden"
                                                     name="color_id"
@@ -541,18 +541,18 @@ export default function CartonsShow({
                                                 id="entry-size"
                                                 className={selectClassName}
                                                 value={
-                                                    sizeMode === 'new'
-                                                        ? 'new'
+                                                    sizeMode === "new"
+                                                        ? "new"
                                                         : selectedSizeId
                                                 }
                                                 onChange={(event) => {
                                                     if (
                                                         event.target.value ===
-                                                        'new'
+                                                        "new"
                                                     ) {
-                                                        setSizeMode('new');
+                                                        setSizeMode("new");
                                                     } else {
-                                                        setSizeMode('existing');
+                                                        setSizeMode("existing");
                                                         setSelectedSizeId(
                                                             event.target.value,
                                                         );
@@ -572,7 +572,7 @@ export default function CartonsShow({
                                                 </option>
                                             </select>
 
-                                            {sizeMode === 'existing' ? (
+                                            {sizeMode === "existing" ? (
                                                 <input
                                                     type="hidden"
                                                     name="size_id"
@@ -670,7 +670,7 @@ export default function CartonsShow({
                                                 name="product_id"
                                                 value={
                                                     selectedStock?.product_id ??
-                                                    ''
+                                                    ""
                                                 }
                                             />
                                             <div className="grid gap-2">
@@ -695,11 +695,15 @@ export default function CartonsShow({
                                                                 value={stock.id}
                                                             >
                                                                 {
+                                                                    stock.product_article_number
+                                                                }{" "}
+                                                                —{" "}
+                                                                {
                                                                     stock.product_designation
-                                                                }{' '}
-                                                                — {stock.color}{' '}
-                                                                · {stock.size} (
-                                                                {stock.quantity}{' '}
+                                                                }{" "}
+                                                                {stock.color} ·{" "}
+                                                                {stock.size} (
+                                                                {stock.quantity}{" "}
                                                                 disponible(s))
                                                             </option>
                                                         ),
@@ -742,9 +746,9 @@ export default function CartonsShow({
                                                     required
                                                 />
                                                 <p className="text-xs text-muted-foreground">
-                                                    Disponible :{' '}
+                                                    Disponible :{" "}
                                                     {selectedStock?.quantity ??
-                                                        0}{' '}
+                                                        0}{" "}
                                                     unité(s)
                                                 </p>
                                                 <InputError
@@ -815,19 +819,19 @@ export default function CartonsShow({
                                                     <Badge
                                                         variant={
                                                             movement.type ===
-                                                            'entry'
-                                                                ? 'secondary'
-                                                                : 'destructive'
+                                                            "entry"
+                                                                ? "secondary"
+                                                                : "destructive"
                                                         }
                                                     >
                                                         {movement.type ===
-                                                        'entry'
-                                                            ? 'Entrée'
-                                                            : 'Sortie'}
+                                                        "entry"
+                                                            ? "Entrée"
+                                                            : "Sortie"}
                                                     </Badge>
                                                     <span className="font-medium">
-                                                        {movement.product} ·{' '}
-                                                        {movement.color} ·{' '}
+                                                        {movement.product} ·{" "}
+                                                        {movement.color} ·{" "}
                                                         {movement.size}
                                                     </span>
                                                 </div>
@@ -838,7 +842,7 @@ export default function CartonsShow({
                                                     )}
                                                     {movement.user
                                                         ? ` · ${movement.user}`
-                                                        : ''}
+                                                        : ""}
                                                 </p>
 
                                                 {movement.reason && (
@@ -854,14 +858,14 @@ export default function CartonsShow({
                                                         className={`text-lg font-bold tabular-nums ${
                                                             movement.quantity_delta >
                                                             0
-                                                                ? 'text-green-600'
-                                                                : 'text-destructive'
+                                                                ? "text-green-600"
+                                                                : "text-destructive"
                                                         }`}
                                                     >
                                                         {movement.quantity_delta >
                                                         0
-                                                            ? '+'
-                                                            : ''}
+                                                            ? "+"
+                                                            : ""}
                                                         {
                                                             movement.quantity_delta
                                                         }
@@ -869,8 +873,8 @@ export default function CartonsShow({
                                                     <p className="text-xs text-muted-foreground">
                                                         {
                                                             movement.quantity_before
-                                                        }{' '}
-                                                        →{' '}
+                                                        }{" "}
+                                                        →{" "}
                                                         {
                                                             movement.quantity_after
                                                         }
@@ -883,8 +887,8 @@ export default function CartonsShow({
 
                                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                                     <p className="text-sm text-muted-foreground">
-                                        {movements.total} mouvement(s) · Page{' '}
-                                        {movements.current_page} sur{' '}
+                                        {movements.total} mouvement(s) · Page{" "}
+                                        {movements.current_page} sur{" "}
                                         {movements.last_page}
                                     </p>
 
@@ -895,8 +899,8 @@ export default function CartonsShow({
                                                     key={index}
                                                     variant={
                                                         link.active
-                                                            ? 'default'
-                                                            : 'outline'
+                                                            ? "default"
+                                                            : "outline"
                                                     }
                                                     size="sm"
                                                     asChild
@@ -941,7 +945,7 @@ export default function CartonsShow({
 
 CartonsShow.layout = (props: Props) => ({
     breadcrumbs: [
-        { title: 'Produits', href: '/products' },
+        { title: "Produits", href: "/products" },
         {
             title: props.product.designation,
             href: `/products/${props.product.id}`,
