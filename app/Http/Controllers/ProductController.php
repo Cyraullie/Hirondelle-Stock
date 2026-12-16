@@ -124,6 +124,46 @@ class ProductController extends Controller
             ->orderBy('sizes.name')
             ->get();
 
+        $movementCartons = Carton::query()
+            ->where('team_id', $teamId)
+            ->orderBy('code')
+            ->get(['id', 'code']);
+
+        $availableStocks = CartonStock::query()
+            ->with([
+                'carton:id,code',
+                'color:id,name',
+                'size:id,name',
+            ])
+            ->where('product_id', $product->id)
+            ->where('quantity', '>', 0)
+            ->whereHas('carton', fn ($query) => $query
+                ->where('team_id', $teamId)
+            )
+            ->orderBy('carton_id')
+            ->orderBy('color_id')
+            ->orderBy('size_id')
+            ->get()
+            ->map(fn ($stock) => [
+                'id' => $stock->id,
+                'carton_id' => $stock->carton_id,
+                'carton_code' => $stock->carton->code,
+                'color_id' => $stock->color_id,
+                'color' => $stock->color->name,
+                'size_id' => $stock->size_id,
+                'size' => $stock->size->name,
+                'quantity' => $stock->quantity,
+            ]);
+
+        $colors = \App\Models\Color::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $sizes = \App\Models\Size::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+
         return Inertia::render('products/show', [
             'product' => [
                 'id' => $product->id,
@@ -143,6 +183,11 @@ class ProductController extends Controller
                 ]),
             ],
             'availableCartons' => $availableCartons,
+            'movementCartons' => $movementCartons,
+            'availableStocks' => $availableStocks,
+            'colors' => $colors,
+            'sizes' => $sizes,
+
         ]);
     }
 
