@@ -1,12 +1,12 @@
-import { Head, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import { BrowserMultiFormatOneDReader } from '@zxing/browser';
-import { Camera, CameraOff, ScanBarcode } from 'lucide-react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Head, router } from "@inertiajs/react";
+import { useEffect, useRef, useState } from "react";
+import { BrowserMultiFormatOneDReader } from "@zxing/browser";
+import { Camera, CameraOff, ScanBarcode } from "lucide-react";
+import Heading from "@/components/heading";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function ScannerIndex() {
     const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -19,8 +19,8 @@ export default function ScannerIndex() {
         };
     }, []);
     const [starting, setStarting] = useState(false);
-    const [error, setError] = useState('');
-    const [barcode, setBarcode] = useState('');
+    const [error, setError] = useState("");
+    const [barcode, setBarcode] = useState("");
 
     const stopScanner = () => {
         scanningRef.current = false;
@@ -32,7 +32,7 @@ export default function ScannerIndex() {
         const code = value.trim();
 
         if (!code) {
-            setError('Saisis ou scanne un code-barres.');
+            setError("Saisis ou scanne un code-barres.");
             return;
         }
 
@@ -43,15 +43,24 @@ export default function ScannerIndex() {
     const startScanner = async () => {
         if (!videoRef.current || starting) return;
 
-        setError('');
+        setError("");
         setStarting(true);
         scanningRef.current = true;
 
         try {
-            const reader = new BrowserMultiFormatOneDReader();
+            const reader = new BrowserMultiFormatOneDReader(undefined, {
+                delayBetweenScanAttempts: 100,
+                delayBetweenScanSuccess: 500,
+            });
 
-            const controls = await reader.decodeFromVideoDevice(
-                undefined,
+            const controls = await reader.decodeFromConstraints(
+                {
+                    video: {
+                        facingMode: { ideal: "environment" },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                    },
+                },
                 videoRef.current,
                 (result) => {
                     if (!result || !scanningRef.current) return;
@@ -111,7 +120,7 @@ export default function ScannerIndex() {
                                 disabled={starting}
                             >
                                 <Camera />
-                                {starting ? 'Démarrage...' : 'Démarrer le scan'}
+                                {starting ? "Démarrage..." : "Démarrer le scan"}
                             </Button>
 
                             <Button
@@ -145,7 +154,7 @@ export default function ScannerIndex() {
                                 }
                                 placeholder="Ex. : HIR-..."
                                 onKeyDown={(event) => {
-                                    if (event.key === 'Enter') {
+                                    if (event.key === "Enter") {
                                         findProduct(barcode);
                                     }
                                 }}
