@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\ScannerController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -17,11 +18,25 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-
+    // Scanner de codes-barres
+    Route::get('/scanner', [ScannerController::class, 'index'])
+        ->name('scanner.index');
+    
+    Route::get('/scanner/lookup/{barcode}', [ScannerController::class, 'lookup'])
+        ->name('scanner.lookup');
+    
+    // Écran dédié aux mouvements de stock
+    Route::get('/products/{product}/stock-movement', [
+        StockMovementController::class,
+        'create',
+    ])->name('products.stock-movement');
     // Gestion globale des cartons
     Route::get('/cartons', [CartonController::class, 'index'])
         ->name('cartons.index');
-    
+    Route::post('/products/{product}/stock-movement', [
+        StockMovementController::class,
+        'storeFromMovementPage',
+    ])->name('products.stock-movement.store');
     Route::post('/cartons', [CartonController::class, 'storeStandalone'])
         ->name('cartons.store');
     
