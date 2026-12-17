@@ -169,6 +169,7 @@ class ProductController extends Controller
                 'id' => $product->id,
                 'article_number' => $product->article_number,
                 'designation' => $product->designation,
+				'barcode' => $product->barcode,
                 'description' => $product->description,
                 'total_quantity' => $stockByVariant->sum('quantity'),
                 'cartons' => $cartons->map(fn ($carton) => [
