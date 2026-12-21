@@ -8,6 +8,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { home } from '@/routes';
+import LegalFooter from '@/components/legal-footer';
 
 export default function AuthCardLayout({
     children,
@@ -46,6 +47,8 @@ export default function AuthCardLayout({
                     </Card>
                 </div>
             </div>
+        <LegalFooter />
         </div>
+        
     );
 }

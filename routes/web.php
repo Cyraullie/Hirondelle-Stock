@@ -9,11 +9,23 @@ use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ScannerController;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
+// Pages légales publiques
+Route::inertia('/mentions-legales', 'legal/mentions-legales')
+    ->name('legal.notice');
 
+Route::inertia('/conditions-utilisation', 'legal/conditions-utilisation')
+    ->name('legal.terms');
+
+Route::inertia('/confidentialite', 'legal/confidentialite')
+    ->name('legal.privacy');
+
+Route::inertia('/cookies', 'legal/cookies')
+    ->name('legal.cookies');
 // Application : espace commun à tous les utilisateurs autorisés.
 
 Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(function () {
