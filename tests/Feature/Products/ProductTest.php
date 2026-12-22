@@ -645,3 +645,58 @@ test('a product association cannot be removed while stock remains', function () 
         'product_id' => $product->id,
     ]);
 });
+
+
+test('a team cannot create more than 10 products on the free plan', function () {
+    for ($i = 1; $i <= 10; $i++) {
+        ($this->createProduct)([
+            'article_number' => sprintf('P%05d', $i),
+            'designation' => "Produit $i",
+        ]);
+    }
+
+    $this->post(route('products.store'), [
+        'article_number' => 'P00011',
+        'designation' => 'Produit 11',
+    ])->assertSessionHasErrors('quota');
+
+    expect(
+        Product::where('team_id', $this->user->current_team_id)->count()
+    )->toBe(10);
+});
+
+
+test('a team cannot create more than 5 cartons from a product on the free plan', function () {
+    $product = ($this->createProduct)();
+
+    for ($i = 1; $i <= 5; $i++) {
+        ($this->createCarton)($product, [
+            'code' => sprintf('C%03d', $i),
+        ]);
+    }
+
+    $this->post(route('products.cartons.store', $product), [
+        'code' => 'C006',
+    ])->assertSessionHasErrors('quota');
+
+    expect(
+        Carton::where('team_id', $this->user->current_team_id)->count()
+    )->toBe(5);
+});
+
+test('a team cannot create more than 5 cartons from the cartons page on the free plan', function () {
+    for ($i = 1; $i <= 5; $i++) {
+        Carton::create([
+            'team_id' => $this->user->current_team_id,
+            'code' => sprintf('C%03d', $i),
+        ]);
+    }
+
+    $this->post(route('cartons.store'), [
+        'code' => 'C006',
+    ])->assertSessionHasErrors('quota');
+
+    expect(
+        Carton::where('team_id', $this->user->current_team_id)->count()
+    )->toBe(5);
+});
