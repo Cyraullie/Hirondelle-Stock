@@ -1,4 +1,3 @@
-
 import { Link } from '@inertiajs/react';
 
 const links = [
@@ -23,7 +22,8 @@ export default function LegalFooter() {
                 ))}
             </nav>
             <p className="mt-3">
-                © {new Date().getFullYear()} Hirondelle-Stock · L'Atelier des Hirondelles
+                © {new Date().getFullYear()} Hirondelle-Stock · L'Atelier des
+                Hirondelles
             </p>
         </footer>
     );

@@ -1,6 +1,6 @@
-import { Form, Head, Link, router } from "@inertiajs/react";
-import { useEffect, useRef, useState } from "react";
-import JsBarcode from "jsbarcode";
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import JsBarcode from 'jsbarcode';
 import {
     ArrowDownToLine,
     ArrowLeft,
@@ -9,15 +9,15 @@ import {
     Pencil,
     Plus,
     Trash2,
-} from "lucide-react";
-import Heading from "@/components/heading";
-import InputError from "@/components/input-error";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { edit, index, destroy } from "@/routes/products";
+} from 'lucide-react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { edit, index, destroy } from '@/routes/products';
 
 type Carton = {
     id: number;
@@ -83,10 +83,10 @@ export default function ProductsShow({
     useEffect(() => {
         if (barcodeRef.current) {
             JsBarcode(barcodeRef.current, product.barcode, {
-                format: "CODE128",
+                format: 'CODE128',
                 displayValue: true,
-                lineColor: "#000000",
-                background: "#ffffff",
+                lineColor: '#000000',
+                background: '#ffffff',
                 height: 100,
                 width: 3,
                 margin: 20,
@@ -95,27 +95,27 @@ export default function ProductsShow({
         }
     }, [product.barcode]);
     const [selectedCartonId, setSelectedCartonId] = useState(
-        String(movementCartons[0]?.id ?? ""),
+        String(movementCartons[0]?.id ?? ''),
     );
 
     const [colorMode, setColorMode] = useState(
-        colors.length > 0 ? "existing" : "new",
+        colors.length > 0 ? 'existing' : 'new',
     );
 
     const [sizeMode, setSizeMode] = useState(
-        sizes.length > 0 ? "existing" : "new",
+        sizes.length > 0 ? 'existing' : 'new',
     );
 
     const [selectedColorId, setSelectedColorId] = useState(
-        String(colors[0]?.id ?? ""),
+        String(colors[0]?.id ?? ''),
     );
 
     const [selectedSizeId, setSelectedSizeId] = useState(
-        String(sizes[0]?.id ?? ""),
+        String(sizes[0]?.id ?? ''),
     );
 
     const [selectedStockId, setSelectedStockId] = useState(
-        String(availableStocks[0]?.id ?? ""),
+        String(availableStocks[0]?.id ?? ''),
     );
 
     const selectedStock = availableStocks.find(
@@ -125,7 +125,7 @@ export default function ProductsShow({
     const deleteProduct = () => {
         if (
             !window.confirm(
-                "Voulez-vous vraiment supprimer ce produit ? Cette action est irréversible.",
+                'Voulez-vous vraiment supprimer ce produit ? Cette action est irréversible.',
             )
         ) {
             return;
@@ -220,8 +220,8 @@ export default function ProductsShow({
                             disabled={product.cartons.length > 0}
                             title={
                                 product.cartons.length > 0
-                                    ? "Impossible de supprimer un produit associé à des cartons."
-                                    : "Supprimer le produit"
+                                    ? 'Impossible de supprimer un produit associé à des cartons.'
+                                    : 'Supprimer le produit'
                             }
                         >
                             <Trash2 />
@@ -458,19 +458,19 @@ export default function ProductsShow({
                                                     id="entry-color"
                                                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                     value={
-                                                        colorMode === "new"
-                                                            ? "new"
+                                                        colorMode === 'new'
+                                                            ? 'new'
                                                             : selectedColorId
                                                     }
                                                     onChange={(event) => {
                                                         if (
                                                             event.target
-                                                                .value === "new"
+                                                                .value === 'new'
                                                         ) {
-                                                            setColorMode("new");
+                                                            setColorMode('new');
                                                         } else {
                                                             setColorMode(
-                                                                "existing",
+                                                                'existing',
                                                             );
                                                             setSelectedColorId(
                                                                 event.target
@@ -493,7 +493,7 @@ export default function ProductsShow({
                                                     </option>
                                                 </select>
 
-                                                {colorMode === "existing" ? (
+                                                {colorMode === 'existing' ? (
                                                     <input
                                                         type="hidden"
                                                         name="color_id"
@@ -525,19 +525,19 @@ export default function ProductsShow({
                                                     id="entry-size"
                                                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                     value={
-                                                        sizeMode === "new"
-                                                            ? "new"
+                                                        sizeMode === 'new'
+                                                            ? 'new'
                                                             : selectedSizeId
                                                     }
                                                     onChange={(event) => {
                                                         if (
                                                             event.target
-                                                                .value === "new"
+                                                                .value === 'new'
                                                         ) {
-                                                            setSizeMode("new");
+                                                            setSizeMode('new');
                                                         } else {
                                                             setSizeMode(
-                                                                "existing",
+                                                                'existing',
                                                             );
                                                             setSelectedSizeId(
                                                                 event.target
@@ -560,7 +560,7 @@ export default function ProductsShow({
                                                     </option>
                                                 </select>
 
-                                                {sizeMode === "existing" ? (
+                                                {sizeMode === 'existing' ? (
                                                     <input
                                                         type="hidden"
                                                         name="size_id"
@@ -711,14 +711,14 @@ export default function ProductsShow({
                                                                 {
                                                                     stock.carton_code
                                                                 }
-                                                                {" — "}
+                                                                {' — '}
                                                                 {stock.color}
-                                                                {" · "}
+                                                                {' · '}
                                                                 {stock.size}
-                                                                {" ("}
+                                                                {' ('}
                                                                 {stock.quantity}
                                                                 {
-                                                                    " disponible(s))"
+                                                                    ' disponible(s))'
                                                                 }
                                                             </option>
                                                         ),
@@ -742,8 +742,8 @@ export default function ProductsShow({
                                                 />
 
                                                 <p className="text-xs text-muted-foreground">
-                                                    Disponible :{" "}
-                                                    {selectedStock.quantity}{" "}
+                                                    Disponible :{' '}
+                                                    {selectedStock.quantity}{' '}
                                                     unité(s)
                                                 </p>
 
@@ -909,13 +909,13 @@ export default function ProductsShow({
                                                 <Badge
                                                     variant={
                                                         carton.quantity > 0
-                                                            ? "secondary"
-                                                            : "outline"
+                                                            ? 'secondary'
+                                                            : 'outline'
                                                     }
                                                 >
                                                     {carton.quantity > 0
-                                                        ? "En stock"
-                                                        : "Vide"}
+                                                        ? 'En stock'
+                                                        : 'Vide'}
                                                 </Badge>
 
                                                 <Button
@@ -1016,7 +1016,7 @@ export default function ProductsShow({
 
 ProductsShow.layout = (props: Props) => ({
     breadcrumbs: [
-        { title: "Produits", href: index() },
+        { title: 'Produits', href: index() },
         {
             title: props.product.designation,
             href: edit(props.product.id),

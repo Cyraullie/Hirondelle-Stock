@@ -6,6 +6,7 @@ use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
 use Illuminate\Support\Facades\Notification;
+use App\Models\Plan;
 
 test('team invitations can be created', function () {
     Notification::fake();
@@ -74,7 +75,9 @@ test('team invitations can be created by admins', function () {
     $owner = User::factory()->create();
     $admin = User::factory()->create();
     $team = Team::factory()->create();
-
+    $team->update([
+        'plan_id' => Plan::where('slug', 'unlimited')->firstOrFail()->id,
+    ]);
     $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
     $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
 

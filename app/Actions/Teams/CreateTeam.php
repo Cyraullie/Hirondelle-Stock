@@ -6,6 +6,7 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use App\Models\Plan;
 
 class CreateTeam
 {
@@ -15,9 +16,11 @@ class CreateTeam
     public function handle(User $user, string $name, bool $isPersonal = false): Team
     {
         return DB::transaction(function () use ($user, $name, $isPersonal) {
+		    $freePlan = Plan::where('slug', 'free')->firstOrFail();
             $team = Team::create([
                 'name' => $name,
                 'is_personal' => $isPersonal,
+                'plan_id' => $freePlan->id,
             ]);
 
             $membership = $team->memberships()->create([
