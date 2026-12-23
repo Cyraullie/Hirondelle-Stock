@@ -11,6 +11,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ScannerController;
 use Inertia\Inertia;
 use App\Models\Plan;
+use App\Http\Controllers\Admin\TeamSubscriptionController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -140,5 +141,20 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
+
+Route::middleware(['auth', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/teams', [
+            TeamSubscriptionController::class,
+            'index',
+        ])->name('teams.index');
+
+        Route::patch('/teams/{team}/plan', [
+            TeamSubscriptionController::class,
+            'updatePlan',
+        ])->name('teams.update-plan');
+    });
 
 require __DIR__.'/settings.php';
