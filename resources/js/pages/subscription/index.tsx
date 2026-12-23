@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { CreditCard, Infinity as InfinityIcon } from 'lucide-react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import type { PlanUsage } from '@/types';
+import { Button } from '@/components/ui/button';
 
 type Props = {
     planUsage: PlanUsage | null;
@@ -108,7 +109,24 @@ export default function SubscriptionIndex() {
                         {plans.map((plan) => {
                             const isCurrent =
                                 planUsage?.plan.slug === plan.slug;
+                            const canPurchase =
+                                plan.monthly_price_cents > 0 &&
+                                plan.yearly_price_cents > 0;
 
+                            const checkout = (
+                                billingInterval: 'monthly' | 'yearly',
+                            ) => {
+                                router.post(
+                                    '/subscription/checkout',
+                                    {
+                                        plan_id: plan.id,
+                                        billing_interval: billingInterval,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                    },
+                                );
+                            };
                             const formatLimit = (value: number | null) =>
                                 value === null ? 'Illimité' : value.toString();
 
@@ -207,6 +225,28 @@ export default function SubscriptionIndex() {
                                                 utilisateurs
                                             </p>
                                         </div>
+                                        {canPurchase && (
+                                            <div className="flex flex-col gap-2 border-t pt-4">
+                                                <Button
+                                                    className="w-full"
+                                                    onClick={() =>
+                                                        checkout('monthly')
+                                                    }
+                                                >
+                                                    Payer au mois
+                                                </Button>
+
+                                                <Button
+                                                    className="w-full"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        checkout('yearly')
+                                                    }
+                                                >
+                                                    Payer à l'année
+                                                </Button>
+                                            </div>
+                                        )}
                                     </CardContent>
                                 </Card>
                             );
@@ -279,22 +319,6 @@ export default function SubscriptionIndex() {
                         })}
                     </div>
                 </div>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Évolution de votre abonnement</CardTitle>
-                        <CardDescription>
-                            Les fonctionnalités de paiement et de changement de
-                            formule seront disponibles prochainement.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-sm text-muted-foreground">
-                            Vous pourrez prochainement choisir une formule
-                            adaptée à la croissance de votre entreprise.
-                        </p>
-                    </CardContent>
-                </Card>
             </div>
         </>
     );

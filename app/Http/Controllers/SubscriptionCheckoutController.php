@@ -29,8 +29,6 @@ class SubscriptionCheckoutController extends Controller
             ->where('is_public', true)
             ->firstOrFail();
 
-        abort_if($team->plan_id === $plan->id, 422, 'Cette formule est déjà active.');
-
         $amount = match ($validated['billing_interval']) {
             'monthly' => $plan->monthly_price_cents,
             'yearly' => $plan->yearly_price_cents,
@@ -54,7 +52,6 @@ class SubscriptionCheckoutController extends Controller
 
             $session = $stripe->checkout->sessions->create([
                 'mode' => 'payment',
-                'payment_method_types' => ['card', 'twint'],
                 'customer_email' => $request->user()->email,
                 'client_reference_id' => (string) $payment->id,
                 'line_items' => [[
