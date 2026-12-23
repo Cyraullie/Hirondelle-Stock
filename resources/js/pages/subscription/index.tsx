@@ -77,17 +77,23 @@ export default function SubscriptionIndex() {
                                 </CardTitle>
                             </div>
 
-                            <Badge variant="secondary">Formule active</Badge>
+                            <Badge variant="secondary">
+                                {planUsage.plan.is_active
+                                    ? 'Formule active'
+                                    : 'Formule inactive'}
+                            </Badge>
                         </div>
                     </CardHeader>
 
                     <CardContent>
                         <p className="text-sm text-muted-foreground">
-                            {Object.values(planUsage.limits).every(
-                                (limit) => limit === null,
-                            )
-                                ? 'Votre formule ne comporte aucune limite de ressources.'
-                                : 'Votre formule gratuite vous permet de gérer vos produits, cartons et utilisateurs dans les limites indiquées ci-dessous.'}
+                            {!planUsage.plan.is_active
+                                ? 'Votre formule est inactive. Veuillez contacter l’administration.'
+                                : Object.values(planUsage.limits).every(
+                                        (limit) => limit === null,
+                                    )
+                                  ? 'Votre formule ne comporte aucune limite de ressources.'
+                                  : 'Votre formule vous permet de gérer vos produits, cartons et utilisateurs dans les limites indiquées ci-dessous.'}
                         </p>
                     </CardContent>
                 </Card>

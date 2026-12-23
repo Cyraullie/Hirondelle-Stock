@@ -58,43 +58,44 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             	'planUsage' => function () use ($user) {
-                $team = $user?->currentTeam;
-            
-                if (! $team) {
-                    return null;
-                }
-            
-                $team->loadMissing('plan');
-            
-                if (! $team->plan) {
-                    return null;
-                }
-            
-                $pendingInvitationsCount = $team->invitations()
-                    ->whereNull('accepted_at')
-                    ->where(function ($query) {
-                        $query->whereNull('expires_at')
-                            ->orWhere('expires_at', '>', now());
-                    })
-                    ->count();
-            
-                return [
-                    'plan' => [
-                        'name' => $team->plan->name,
-                        'slug' => $team->plan->slug,
-                    ],
-                    'limits' => [
-                        'products' => $team->plan->max_products,
-                        'cartons' => $team->plan->max_cartons,
-                        'users' => $team->plan->max_users,
-                    ],
-                    'usage' => [
-                        'products' => Product::where('team_id', $team->id)->count(),
-                        'cartons' => Carton::where('team_id', $team->id)->count(),
-                        'users' => $team->memberships()->count() + $pendingInvitationsCount,
-                    ],
-                ];
-            },
+                    $team = $user?->currentTeam;
+                
+                    if (! $team) {
+                        return null;
+                    }
+                
+                    $team->loadMissing('plan');
+                
+                    if (! $team->plan) {
+                        return null;
+                    }
+                
+                    $pendingInvitationsCount = $team->invitations()
+                        ->whereNull('accepted_at')
+                        ->where(function ($query) {
+                            $query->whereNull('expires_at')
+                                ->orWhere('expires_at', '>', now());
+                        })
+                        ->count();
+                
+                    return [
+                        'plan' => [
+                            'name' => $team->plan->name,
+                            'slug' => $team->plan->slug,
+                            'is_active' => $team->plan->is_active,
+                        ],
+                        'limits' => [
+                            'products' => $team->plan->max_products,
+                            'cartons' => $team->plan->max_cartons,
+                            'users' => $team->plan->max_users,
+                        ],
+                        'usage' => [
+                            'products' => Product::where('team_id', $team->id)->count(),
+                            'cartons' => Carton::where('team_id', $team->id)->count(),
+                            'users' => $team->memberships()->count() + $pendingInvitationsCount,
+                        ],
+                    ];
+                },
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
         ];
     }

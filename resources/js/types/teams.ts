@@ -59,6 +59,8 @@ export type RoleOption = {
 export type PlanUsage = {
     plan: {
         name: string;
+        slug: string;
+        is_active: boolean;
     };
     limits: {
         products: number | null;

@@ -16,7 +16,10 @@ class CreateTeam
     public function handle(User $user, string $name, bool $isPersonal = false): Team
     {
         return DB::transaction(function () use ($user, $name, $isPersonal) {
-		    $freePlan = Plan::where('slug', 'free')->firstOrFail();
+		    $freePlan = Plan::query()
+            ->where('slug', 'free')
+            ->where('is_active', true)
+            ->firstOrFail();
             $team = Team::create([
                 'name' => $name,
                 'is_personal' => $isPersonal,
