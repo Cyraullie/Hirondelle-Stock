@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -124,5 +125,36 @@ class Team extends Model
 	public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+	/**
+     * Tous les paiements de cette équipe.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Historique des périodes d'abonnement.
+     *
+     * @return HasMany<TeamSubscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(TeamSubscription::class);
+    }
+
+    /**
+     * Période d'abonnement actuellement en cours.
+     */
+    public function activeSubscription(): HasOne
+    {
+        return $this->hasOne(TeamSubscription::class)
+            ->where('status', 'active')
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now());
     }
 }

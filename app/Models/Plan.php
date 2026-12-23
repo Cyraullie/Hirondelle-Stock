@@ -44,4 +44,24 @@ class Plan extends Model
             && $this->max_cartons === null
             && $this->max_users === null;
     }
+
+	/**
+     * Paiements associés à cette formule.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Historique des abonnements associés à cette formule.
+     *
+     * @return HasMany<TeamSubscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(TeamSubscription::class);
+    }
 }
