@@ -12,10 +12,18 @@ use App\Http\Controllers\ScannerController;
 use Inertia\Inertia;
 use App\Models\Plan;
 use App\Http\Controllers\Admin\TeamSubscriptionController;
+use App\Http\Controllers\SubscriptionCheckoutController;
+use App\Http\Controllers\StripeWebhookController;
 
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
+
+// Réception des notifications de paiement Stripe
+Route::post('/stripe/webhook', [
+    StripeWebhookController::class,
+    'handle',
+])->name('stripe.webhook');
 // Pages légales publiques
 Route::inertia('/mentions-legales', 'legal/mentions-legales')
     ->name('legal.notice');
@@ -39,6 +47,19 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     Route::get('/scanner/lookup/{barcode}', [ScannerController::class, 'lookup'])
         ->name('scanner.lookup');
     
+        // Création d'une session de paiement Stripe
+    Route::post('/subscription/checkout', [
+        SubscriptionCheckoutController::class,
+        'store',
+    ])->name('subscription.checkout');
+
+    // Retour après le paiement Stripe
+    Route::get('/subscription/success', function () {
+        return redirect()
+            ->route('subscription.index')
+            ->with('status', 'Paiement reçu. La confirmation est en cours de traitement.');
+    })->name('subscription.success');
+
 	Route::get('/subscription', function () {
         return Inertia::render('subscription/index', [
             'plans' => Plan::query()
