@@ -36,7 +36,8 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     
     Route::get('/scanner/lookup/{barcode}', [ScannerController::class, 'lookup'])
         ->name('scanner.lookup');
-    
+    Route::inertia('/subscription', 'subscription/index')
+        ->name('subscription.index');
     // Écran dédié aux mouvements de stock
     Route::get('/products/{product}/stock-movement', [
         StockMovementController::class,

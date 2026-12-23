@@ -314,3 +314,52 @@ test('expired invitations cannot be accepted', function () {
 
     expect($invitedUser->fresh()->belongsToTeam($team))->toBeFalse();
 });
+
+test('a free team cannot invite a third user when two members already exist', function () {
+    Notification::fake();
+
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->post(route('teams.invitations.store', $team), [
+            'email' => 'third@example.com',
+            'role' => TeamRole::Member->value,
+        ]);
+
+    $response->assertSessionHasErrors('quota');
+
+    expect($team->members()->count())->toBe(2);
+    expect(TeamInvitation::where('team_id', $team->id)->count())->toBe(0);
+});
+
+test('a pending invitation reserves a user quota on the free plan', function () {
+    Notification::fake();
+
+    $owner = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+    TeamInvitation::factory()->create([
+        'team_id' => $team->id,
+        'email' => 'first@example.com',
+        'invited_by' => $owner->id,
+    ]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->post(route('teams.invitations.store', $team), [
+            'email' => 'second@example.com',
+            'role' => TeamRole::Member->value,
+        ]);
+
+    $response->assertSessionHasErrors('quota');
+
+    expect(TeamInvitation::where('team_id', $team->id)->count())->toBe(1);
+});

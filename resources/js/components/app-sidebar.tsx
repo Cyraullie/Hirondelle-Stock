@@ -6,6 +6,7 @@ import {
     Users,
     Boxes,
     ScanBarcode,
+    CreditCard,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -47,6 +48,11 @@ export function AppSidebar() {
             title: 'Inventaire',
             href: '/inventory',
             icon: ClipboardList,
+        },
+        {
+            title: 'Abonnement',
+            href: '/subscription',
+            icon: CreditCard,
         },
         {
             title: 'Équipes',
