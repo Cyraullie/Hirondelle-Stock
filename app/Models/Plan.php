@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'max_users',
     'description',
     'is_active',
+	'monthly_price_cents',
+    'yearly_price_cents',
+    'is_public',
 ])]
 class Plan extends Model
 {
@@ -29,6 +32,9 @@ class Plan extends Model
             'max_cartons' => 'integer',
             'max_users' => 'integer',
             'is_active' => 'boolean',
+			'monthly_price_cents' => 'integer',
+            'yearly_price_cents' => 'integer',
+            'is_public' => 'boolean',
         ];
     }
 

@@ -81,6 +81,7 @@ class HandleInertiaRequests extends Middleware
                 return [
                     'plan' => [
                         'name' => $team->plan->name,
+                        'slug' => $team->plan->slug,
                     ],
                     'limits' => [
                         'products' => $team->plan->max_products,

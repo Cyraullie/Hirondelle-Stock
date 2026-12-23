@@ -10,6 +10,7 @@ use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ScannerController;
 use Inertia\Inertia;
+use App\Models\Plan;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -36,8 +37,28 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     
     Route::get('/scanner/lookup/{barcode}', [ScannerController::class, 'lookup'])
         ->name('scanner.lookup');
-    Route::inertia('/subscription', 'subscription/index')
-        ->name('subscription.index');
+    
+	Route::get('/subscription', function () {
+        return Inertia::render('subscription/index', [
+            'plans' => Plan::query()
+                ->where('is_active', true)
+                ->where('is_public', true)
+                ->orderBy('monthly_price_cents')
+                ->get([
+                    'id',
+                    'name',
+                    'slug',
+                    'description',
+                    'max_products',
+                    'max_cartons',
+                    'max_users',
+                    'monthly_price_cents',
+                    'yearly_price_cents',
+                ]),
+        ]);
+    })->name('subscription.index');
+
+
     // Écran dédié aux mouvements de stock
     Route::get('/products/{product}/stock-movement', [
         StockMovementController::class,
