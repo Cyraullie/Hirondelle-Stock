@@ -332,3 +332,44 @@ test('downgrading a plan preserves existing data but blocks new products and car
         Carton::where('team_id', $this->team->id)->count()
     )->toBe(6);
 });
+
+test('an inactive plan blocks products cartons and invitations', function () {
+    ($this->assignPlan)([
+        'name' => 'Plan inactif',
+        'slug' => 'inactive-plan-test',
+        'max_products' => null,
+        'max_cartons' => null,
+        'max_users' => null,
+        'is_active' => false,
+    ]);
+
+    $service = app(PlanLimitService::class);
+
+    expect(fn () => $service->ensureCanCreateProduct($this->team))
+        ->toThrow(ValidationException::class);
+
+    expect(fn () => $service->ensureCanCreateCarton($this->team))
+        ->toThrow(ValidationException::class);
+
+    expect(fn () => $service->ensureCanAddUser($this->team))
+        ->toThrow(ValidationException::class);
+});
+
+test('a team without a plan cannot create products cartons or invite users', function () {
+    $this->team->update([
+        'plan_id' => null,
+    ]);
+
+    $this->team->refresh();
+
+    $service = app(PlanLimitService::class);
+
+    expect(fn () => $service->ensureCanCreateProduct($this->team))
+        ->toThrow(ValidationException::class);
+
+    expect(fn () => $service->ensureCanCreateCarton($this->team))
+        ->toThrow(ValidationException::class);
+
+    expect(fn () => $service->ensureCanAddUser($this->team))
+        ->toThrow(ValidationException::class);
+});

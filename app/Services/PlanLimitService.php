@@ -72,7 +72,13 @@ class PlanLimitService
                 'plan' => 'Aucune formule n’est associée à cette entreprise.',
             ]);
         }
-
+        
+        if (! $team->plan->is_active) {
+            throw ValidationException::withMessages([
+                'plan' => 'Votre formule est inactive. Veuillez contacter l’administration.',
+            ]);
+        }
+        
         $limit = $team->plan->{$limitColumn};
 
         // Une limite à null signifie illimité.
