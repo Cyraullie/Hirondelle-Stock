@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Validation\Rule;
+use App\Models\Team;
+use App\Services\PlanLimitService;
 
 class ProductController extends Controller
 {
@@ -62,18 +64,24 @@ class ProductController extends Controller
         return Inertia::render('products/create');
     }
 
-    public function store(SaveProductRequest $request): RedirectResponse
-    {
+    public function store(
+        SaveProductRequest $request,
+        PlanLimitService $planLimits
+    ): RedirectResponse {
+        $team = Team::findOrFail($request->user()->current_team_id);
+    
+        $planLimits->ensureCanCreateProduct($team);
+    
         $product = Product::create([
             ...$request->validated(),
-            'team_id' => $request->user()->current_team_id,
+            'team_id' => $team->id,
         ]);
-
+    
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Produit créé avec succès.',
         ]);
-
+    
         return to_route('products.show', $product);
     }
 

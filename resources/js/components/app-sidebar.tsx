@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     ClipboardList,
     LayoutGrid,
@@ -6,6 +6,8 @@ import {
     Users,
     Boxes,
     ScanBarcode,
+    CreditCard,
+    ShieldCheck,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -22,6 +24,7 @@ import {
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
+    const { auth } = usePage().props;
     const mainNavItems: NavItem[] = [
         {
             title: 'Tableau de bord',
@@ -49,12 +52,23 @@ export function AppSidebar() {
             icon: ClipboardList,
         },
         {
+            title: 'Abonnement',
+            href: '/subscription',
+            icon: CreditCard,
+        },
+        {
             title: 'Équipes',
             href: '/settings/teams',
             icon: Users,
         },
     ];
-
+    if (auth.user?.is_admin) {
+        mainNavItems.push({
+            title: 'Administration',
+            href: '/admin/teams',
+            icon: ShieldCheck,
+        });
+    }
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>

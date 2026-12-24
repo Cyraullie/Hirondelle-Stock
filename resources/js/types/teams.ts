@@ -55,3 +55,21 @@ export type RoleOption = {
     value: TeamRole;
     label: string;
 };
+
+export type PlanUsage = {
+    plan: {
+        name: string;
+        slug: string;
+        is_active: boolean;
+    };
+    limits: {
+        products: number | null;
+        cartons: number | null;
+        users: number | null;
+    };
+    usage: {
+        products: number;
+        cartons: number;
+        users: number;
+    };
+};

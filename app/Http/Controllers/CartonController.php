@@ -15,25 +15,32 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Models\Team;
+use App\Services\PlanLimitService;
 
 class CartonController extends Controller
 {
     public function store(
         SaveCartonRequest $request,
-        Product $product
+        Product $product,
+        PlanLimitService $planLimits
     ): RedirectResponse {
         $this->ensureProductBelongsToCurrentTeam($product);
-
+    
+        $team = Team::findOrFail($product->team_id);
+    
+        $planLimits->ensureCanCreateCarton($team);
+    
         $carton = Carton::create([
             ...$request->validated(),
-            'team_id' => $product->team_id,
+            'team_id' => $team->id,
         ]);
-
+    
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Carton créé avec succès.',
         ]);
-
+    
         return to_route('products.cartons.show', [$product, $carton]);
     }
 
@@ -329,11 +336,16 @@ class CartonController extends Controller
 	
 
 	public function storeStandalone(
-        SaveCartonRequest $request
+        SaveCartonRequest $request,
+        PlanLimitService $planLimits
     ): RedirectResponse {
+        $team = Team::findOrFail($request->user()->current_team_id);
+    
+        $planLimits->ensureCanCreateCarton($team);
+    
         $carton = Carton::create([
             ...$request->validated(),
-            'team_id' => auth()->user()->current_team_id,
+            'team_id' => $team->id,
         ]);
     
         Inertia::flash('toast', [

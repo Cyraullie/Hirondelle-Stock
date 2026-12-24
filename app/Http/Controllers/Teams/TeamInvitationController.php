@@ -14,28 +14,37 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
+use App\Services\PlanLimitService;
 
 class TeamInvitationController extends Controller
 {
     /**
      * Store a newly created invitation.
      */
-    public function store(CreateTeamInvitationRequest $request, Team $team): RedirectResponse
-    {
+    public function store(
+        CreateTeamInvitationRequest $request,
+        Team $team,
+        PlanLimitService $planLimits
+    ): RedirectResponse {
         Gate::authorize('inviteMember', $team);
-
+    
+        $planLimits->ensureCanAddUser($team);
+    
         $invitation = $team->invitations()->create([
             'email' => $request->validated('email'),
             'role' => TeamRole::from($request->validated('role')),
             'invited_by' => $request->user()->id,
             'expires_at' => now()->addDays(3),
         ]);
-
+    
         Notification::route('mail', $invitation->email)
             ->notify(new TeamInvitationNotification($invitation));
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation sent.')]);
-
+    
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Invitation sent.'),
+        ]);
+    
         return to_route('teams.edit', ['team' => $team->slug]);
     }
 

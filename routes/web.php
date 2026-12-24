@@ -9,11 +9,33 @@ use App\Http\Controllers\CartonController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ScannerController;
+use Inertia\Inertia;
+use App\Models\Plan;
+use App\Http\Controllers\Admin\TeamSubscriptionController;
+use App\Http\Controllers\SubscriptionCheckoutController;
+use App\Http\Controllers\StripeWebhookController;
 
 Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
+// Réception des notifications de paiement Stripe
+Route::post('/stripe/webhook', [
+    StripeWebhookController::class,
+    'handle',
+])->name('stripe.webhook');
+// Pages légales publiques
+Route::inertia('/mentions-legales', 'legal/mentions-legales')
+    ->name('legal.notice');
+
+Route::inertia('/conditions-utilisation', 'legal/conditions-utilisation')
+    ->name('legal.terms');
+
+Route::inertia('/confidentialite', 'legal/confidentialite')
+    ->name('legal.privacy');
+
+Route::inertia('/cookies', 'legal/cookies')
+    ->name('legal.cookies');
 // Application : espace commun à tous les utilisateurs autorisés.
 
 Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(function () {
@@ -25,6 +47,40 @@ Route::middleware(['auth', 'verified', EnsureTeamMembership::class])->group(func
     Route::get('/scanner/lookup/{barcode}', [ScannerController::class, 'lookup'])
         ->name('scanner.lookup');
     
+        // Création d'une session de paiement Stripe
+    Route::post('/subscription/checkout', [
+        SubscriptionCheckoutController::class,
+        'store',
+    ])->name('subscription.checkout');
+
+    // Retour après le paiement Stripe
+    Route::get('/subscription/success', function () {
+        return redirect()
+            ->route('subscription.index')
+            ->with('status', 'Paiement reçu. La confirmation est en cours de traitement.');
+    })->name('subscription.success');
+
+	Route::get('/subscription', function () {
+        return Inertia::render('subscription/index', [
+            'plans' => Plan::query()
+                ->where('is_active', true)
+                ->where('is_public', true)
+                ->orderBy('monthly_price_cents')
+                ->get([
+                    'id',
+                    'name',
+                    'slug',
+                    'description',
+                    'max_products',
+                    'max_cartons',
+                    'max_users',
+                    'monthly_price_cents',
+                    'yearly_price_cents',
+                ]),
+        ]);
+    })->name('subscription.index');
+
+
     // Écran dédié aux mouvements de stock
     Route::get('/products/{product}/stock-movement', [
         StockMovementController::class,
@@ -106,5 +162,20 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
+
+Route::middleware(['auth', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/teams', [
+            TeamSubscriptionController::class,
+            'index',
+        ])->name('teams.index');
+
+        Route::patch('/teams/{team}/plan', [
+            TeamSubscriptionController::class,
+            'updatePlan',
+        ])->name('teams.update-plan');
+    });
 
 require __DIR__.'/settings.php';
