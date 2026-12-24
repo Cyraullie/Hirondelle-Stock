@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Plan;
-use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Stripe\StripeClient;
@@ -12,7 +12,7 @@ use Throwable;
 
 class SubscriptionCheckoutController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): Response
     {
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:plans,id'],
@@ -81,6 +81,11 @@ class SubscriptionCheckoutController extends Controller
             $payment->update([
                 'stripe_checkout_session_id' => $session->id,
             ]);
+
+            if ($request->header('X-Inertia')) {
+                return response('', 409)
+                    ->header('X-Inertia-Location', $session->url);
+            }
 
             return redirect()->away($session->url);
         } catch (Throwable $exception) {
