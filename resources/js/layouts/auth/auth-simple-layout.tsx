@@ -37,7 +37,7 @@ export default function AuthSimpleLayout({
                     {children}
                 </div>
             </div>
-        <LegalFooter />
+            <LegalFooter />
         </div>
     );
 }

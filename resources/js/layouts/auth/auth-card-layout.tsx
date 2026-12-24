@@ -47,8 +47,7 @@ export default function AuthCardLayout({
                     </Card>
                 </div>
             </div>
-        <LegalFooter />
+            <LegalFooter />
         </div>
-        
     );
 }

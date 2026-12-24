@@ -9,3 +9,8 @@ Schedule::call(function () {
         ->where('expires_at', '<', now())
         ->delete();
 })->daily()->description('Delete expired team invitations');
+
+Schedule::command('subscriptions:sync')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->description('Synchronize team subscriptions');

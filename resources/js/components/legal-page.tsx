@@ -1,4 +1,3 @@
-
 import type { ReactNode } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import LegalFooter from '@/components/legal-footer';

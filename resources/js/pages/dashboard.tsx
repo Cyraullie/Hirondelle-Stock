@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -12,7 +12,7 @@ import PendingInvitationsModal from '@/components/pending-invitations-modal';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { DashboardInvitation } from '@/types';
+import type { DashboardInvitation, PlanUsage } from '@/types';
 
 type Movement = {
     id: number;
@@ -57,6 +57,7 @@ export default function Dashboard({
     const [invitationsOpen, setInvitationsOpen] = useState(
         pendingInvitations.length > 0,
     );
+    const { planUsage } = usePage<{ planUsage: PlanUsage }>().props;
     return (
         <>
             <Head title="Tableau de bord" />
@@ -126,7 +127,71 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
                 </div>
+                {planUsage && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center justify-between">
+                                <span>
+                                    Votre formule : {planUsage.plan.name}
+                                </span>
+                                <Badge variant="secondary">Abonnement</Badge>
+                            </CardTitle>
+                        </CardHeader>
 
+                        <CardContent className="grid gap-6 sm:grid-cols-3">
+                            {(
+                                [
+                                    ['products', 'Produits'],
+                                    ['cartons', 'Cartons'],
+                                    ['users', 'Utilisateurs'],
+                                ] as const
+                            ).map(([key, label]) => {
+                                const used = planUsage.usage[key];
+                                const limit = planUsage.limits[key];
+                                const unlimited = limit === null;
+                                const percentage = unlimited
+                                    ? 0
+                                    : Math.min((used / limit) * 100, 100);
+
+                                return (
+                                    <div key={key} className="space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-sm font-medium">
+                                                {label}
+                                            </span>
+
+                                            <span className="text-sm text-muted-foreground tabular-nums">
+                                                {used} /{' '}
+                                                {unlimited ? 'Illimité' : limit}
+                                            </span>
+                                        </div>
+
+                                        {!unlimited && (
+                                            <div className="h-2 overflow-hidden rounded-full bg-muted">
+                                                <div
+                                                    className={`h-full rounded-full transition-all ${
+                                                        percentage >= 100
+                                                            ? 'bg-destructive'
+                                                            : 'bg-primary'
+                                                    }`}
+                                                    style={{
+                                                        width: `${percentage}%`,
+                                                    }}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {unlimited && (
+                                            <p className="text-xs text-muted-foreground">
+                                                Aucune limite
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </CardContent>
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
