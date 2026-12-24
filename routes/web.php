@@ -178,4 +178,20 @@ Route::middleware(['auth', 'verified', 'admin'])
         ])->name('teams.update-plan');
     });
 
+Route::get('/internal/scheduler/{token}', function (string $token) {
+    $expectedToken = (string) config('services.scheduler.token');
+
+    abort_unless(
+        $expectedToken !== '' && hash_equals($expectedToken, $token),
+        404
+    );
+
+    \Illuminate\Support\Facades\Artisan::call('schedule:run');
+
+    return response()->json([
+        'status' => 'ok',
+        'message' => 'Scheduler executed successfully.',
+    ]);
+})->middleware('throttle:2,1');
+
 require __DIR__.'/settings.php';
