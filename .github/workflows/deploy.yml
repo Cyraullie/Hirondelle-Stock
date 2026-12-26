@@ -35,7 +35,7 @@ jobs:
 
     steps:
       - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurer PHP
         uses: shivammathur/setup-php@v2
@@ -48,7 +48,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist
 
       - name: Configurer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -94,7 +94,7 @@ jobs:
             -C "$GITHUB_WORKSPACE" .
 
       - name: Publier l'archive comme artefact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hirondelle-stock-release
           path: ${{ runner.temp }}/release.tar.gz
@@ -110,7 +110,7 @@ jobs:
 
     steps:
       - name: Télécharger l'archive validée
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: hirondelle-stock-release
           path: release
